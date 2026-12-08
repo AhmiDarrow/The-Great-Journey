@@ -241,10 +241,10 @@ public final class Skirmish {
         WCatEntity first = first(ow, s);
         UUID mine = LifeData.get(ow).clanId(s.home);
         if (mine != null && first != null) {
-            // grown warriors only: no apprentice or elder is sent into it
+            // grown warriors only: no apprentice, elder or nursing queen is sent into it
             for (WCatEntity c : ow.getEntitiesOfClass(WCatEntity.class, p.getBoundingBox().inflate(16),
                     x -> mine.equals(x.getClanUUID()) && !x.isBaby() && (x.getRank() == WCatEntity.Rank.WARRIOR || x.getRank() == WCatEntity.Rank.DEPUTY)
-                            && com.ninjacat.greatjourney.clanlore.role.Roles.role(x) != com.ninjacat.greatjourney.clanlore.role.Role.ELDER)) {
+                            && !Hunger.eatsFirst(x))) {
                 c.setTarget(first);
             }
         }

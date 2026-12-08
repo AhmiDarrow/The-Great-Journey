@@ -239,7 +239,8 @@ final class Happenings {
     // 4: a clanmate is hurt on patrol
     private static boolean injury(ServerLevel ow, Clan c, List<WCatEntity> cats, RandomSource r) {
         List<WCatEntity> able = cats.stream().filter(x -> x.getRank() == WCatEntity.Rank.WARRIOR || x.getRank() == WCatEntity.Rank.APPRENTICE)
-                .filter(x -> !x.hasDisease(DiseaseTypes.BROKEN_PAW) && !x.hasDisease(DiseaseTypes.SORE_PADS)).toList();
+                // (elders and nursing queens hold the warrior rank too, and do not go out on patrol)
+                .filter(x -> !Hunger.eatsFirst(x) && !x.hasDisease(DiseaseTypes.BROKEN_PAW) && !x.hasDisease(DiseaseTypes.SORE_PADS)).toList();
         if (able.isEmpty()) return false;
         WCatEntity hurt = able.get(r.nextInt(able.size()));
         boolean broken = r.nextInt(3) == 0;
@@ -362,7 +363,25 @@ final class Happenings {
         return true;
     }
 
-    /** Sends up to three warriors on a hunting patrol through the territory and stirs prey there; null when there is nowhere to hunt. */
+    /**
+     * Who goes on a hunting patrol, up to three: warriors who are free and well, a different few each time, and
+     * apprentices behind them when warriors are short. Never the leader, the deputy who sends them, the medicine cat,
+     * an elder, a queen or a kit (all but the last two hold Warrior Cats Events' warrior rank, and used to be sent).
+     */
+    static List<WCatEntity> hunters(CampSite site, List<WCatEntity> cats, RandomSource r) {
+        List<WCatEntity> party = new ArrayList<>(), paws = new ArrayList<>();
+        for (WCatEntity x : net.minecraft.Util.toShuffledList(cats.stream(), r)) {
+            if (!CampRoutine.unclaimed(site.clan, x) || !CampRoutine.fit(x)) continue;
+            CampRoutine.Part part = CampRoutine.partOf(x, site);
+            if (part == CampRoutine.Part.WARRIOR) party.add(x);
+            else if (part == CampRoutine.Part.APPRENTICE && !com.ninjacat.greatjourney.clanlands.life.quests.Pupils.isPupil(x)) paws.add(x);
+        }
+        if (party.isEmpty()) return party;                             // no warrior to lead: nobody goes
+        party.addAll(paws);
+        return party.subList(0, Math.min(3, party.size()));
+    }
+
+    /** Sends a hunting patrol ({@link #hunters}) through the territory and stirs prey there; null when there is nowhere to hunt. */
     static List<WCatEntity> sendHunters(ServerLevel ow, Clan c, List<WCatEntity> cats, RandomSource r) {
         Map<Integer, BlockPos> waypoints = new HashMap<>();
         for (int i = 0; i < 4; i++) {
@@ -370,7 +389,9 @@ final class Happenings {
             if (p != null) waypoints.put(waypoints.size(), p);
         }
         if (waypoints.isEmpty()) return null;
-        List<WCatEntity> party = fighters(cats).stream().limit(3).toList();
+        Landmark camp = Cats.camp(c);
+        CampSite site = camp == null ? null : CampSite.of(ow, c, camp);
+        List<WCatEntity> party = site == null ? List.of() : hunters(site, cats, r);
         for (WCatEntity w : party) w.setOnHuntingPatrol(new HashMap<>(waypoints));
         boolean fog = Weather.foggy(ow);
         for (BlockPos p : waypoints.values()) {

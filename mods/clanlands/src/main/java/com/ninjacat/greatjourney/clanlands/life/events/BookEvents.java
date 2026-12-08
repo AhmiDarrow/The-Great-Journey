@@ -562,7 +562,7 @@ final class BookEvents {
         CampSite site = CampSite.of(ow, c, camp);
         LifeData life = LifeData.get(ow);
         List<WCatEntity> patrol = cats.stream().filter(x -> (x.getRank() == WCatEntity.Rank.WARRIOR || x.getRank() == WCatEntity.Rank.DEPUTY
-                || x.getRank() == WCatEntity.Rank.APPRENTICE) && !x.isBaby() && !Cats.isLeader(life, c, x) && free(x, c)).limit(2).toList();
+                || x.getRank() == WCatEntity.Rank.APPRENTICE) && !x.isBaby() && !Cats.isLeader(life, c, x) && !Hunger.eatsFirst(x) && free(x, c)).limit(2).toList();
         Cat pet = EntityType.CAT.create(ow);
         if (patrol.isEmpty() || pet == null) return false;
         BlockPos at = Happenings.outsideWayIn(ow, c, r, 12);
@@ -856,13 +856,7 @@ final class BookEvents {
 
     /** Whether an event may borrow this cat: one of the Clan's own, not busy with anything else. */
     static boolean free(WCatEntity cat, Clan c) {
-        Set<String> tags = cat.getTags();
-        return cat.isAlive() && !cat.isPassenger() && !cat.isBeingCarried && cat.isTame()
-                && BookClans.standInLeader(c).equals(cat.getOwnerUUID())       // a player's own cat is theirs
-                && !tags.contains(BookClans.BUSY_TAG) && !tags.contains(Happenings.LOST_TAG)
-                && !ClanEvents.activeEntities.contains(cat.getUUID()) && !ClanEvents.raiders.containsKey(cat.getUUID())
-                && !cat.onBorderPatrolFlag && !cat.onHuntingPatrolFlag && !cat.returnHomeFlag && !cat.returningFromPatrol
-                && !cat.tellingCatsToPatrol && !cat.leaderCallingToFollowFlag && !cat.leaderCallingToSitFlag;
+        return CampRoutine.unclaimed(c, cat);
     }
 
     /**

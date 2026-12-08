@@ -307,15 +307,24 @@ public final class CampRoutine {
 
     /** Whether the routine may steer this cat now. */
     static boolean free(Camp camp, WCatEntity cat) {
+        return unclaimed(camp.site.clan, cat) && !camp.moved.contains(cat.getUUID()) && !camp.handsOff.containsKey(cat.getUUID());
+    }
+
+    /** A Clan's own cat that nothing else has in hand: no player's cat, not busy, lost, in an event or out on a patrol. */
+    static boolean unclaimed(Clan clan, WCatEntity cat) {
         Set<String> tags = cat.getTags();
         return cat.isAlive() && !cat.isPassenger() && !cat.isBeingCarried && cat.isTame()
-                && BookClans.standInLeader(camp.site.clan).equals(cat.getOwnerUUID())       // a player's own cat is theirs
+                && BookClans.standInLeader(clan).equals(cat.getOwnerUUID())                  // a player's own cat is theirs
                 && !tags.contains(BookClans.BUSY_TAG) && !tags.contains(Happenings.LOST_TAG)
                 && !ClanEvents.activeEntities.contains(cat.getUUID()) && !ClanEvents.raiders.containsKey(cat.getUUID())
-                && !camp.moved.contains(cat.getUUID())
                 && !cat.onBorderPatrolFlag && !cat.onHuntingPatrolFlag && !cat.returnHomeFlag && !cat.returningFromPatrol
-                && !cat.tellingCatsToPatrol && !cat.leaderCallingToFollowFlag && !cat.leaderCallingToSitFlag
-                && !camp.handsOff.containsKey(cat.getUUID());
+                && !cat.tellingCatsToPatrol && !cat.leaderCallingToFollowFlag && !cat.leaderCallingToSitFlag;
+    }
+
+    /** Well enough to leave camp: not fighting, not badly hurt, and sound of paw. */
+    public static boolean fit(WCatEntity cat) {
+        return cat.getTarget() == null && cat.getHealth() >= cat.getMaxHealth() * 0.7F
+                && !cat.hasDisease(DiseaseTypes.BROKEN_PAW) && !cat.hasDisease(DiseaseTypes.SORE_PADS);
     }
 
     /** Stops steering a cat someone else now steers. A busy cat's mode is its new keeper's to set. */
@@ -726,8 +735,7 @@ public final class CampRoutine {
 
     private static boolean able(Camp camp, WCatEntity cat, Now now) {
         Job j = camp.jobs.get(cat.getUUID());
-        return !night(now.time(), cat) && (j == null || j.done() || j.idle(camp.site, cat)) && cat.getTarget() == null
-                && cat.getHealth() >= cat.getMaxHealth() * 0.7F && !cat.hasDisease(DiseaseTypes.BROKEN_PAW) && !cat.hasDisease(DiseaseTypes.SORE_PADS);
+        return !night(now.time(), cat) && (j == null || j.done() || j.idle(camp.site, cat)) && fit(cat);
     }
 
     private static void patrol(ServerLevel level, Camp camp, List<WCatEntity> cats, Now now, RandomSource r, String key, Act act) {

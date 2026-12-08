@@ -231,7 +231,10 @@ public final class ClanEvents {
         w.put(Kind.SICKNESS, leafBare ? 3 : 2);
         w.put(Kind.KITS, leafBare ? 2 : 3);
         w.put(Kind.CEREMONY, 3);
-        w.put(Kind.HUNT, (leafBare ? 5 : 3) + (Weather.frozen(ow) ? 4 : 0));
+        // no hunting patrol is sent out in the dark or the rain (as a deputy's own orders are refused then)
+        if (!com.ninjacat.greatjourney.clanlands.life.quests.Tasks.night(ow) && !com.ninjacat.greatjourney.clanlands.life.quests.Tasks.wet(ow)) {
+            w.put(Kind.HUNT, (leafBare ? 5 : 3) + (Weather.frozen(ow) ? 4 : 0));
+        }
         int weather = EventsConfig.WEATHER_WEIGHT.get();
         if (weather > 0) {
             for (Kind k : new Kind[] {Kind.FREEZE, Kind.FLOOD, Kind.DROUGHT, Kind.FIRE, Kind.FOG}) {

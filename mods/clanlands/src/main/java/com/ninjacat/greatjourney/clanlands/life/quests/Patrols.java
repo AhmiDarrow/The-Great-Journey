@@ -128,14 +128,15 @@ final class Patrols {
         return w.cats.size();
     }
 
-    /** A grown warrior, apprentice or deputy of {@code first}'s Clan that nothing else has out or busy. */
+    /** A grown warrior, apprentice or deputy of {@code first}'s Clan that is well and that nothing else has out or busy. */
     static boolean free(WCatEntity c, WCatEntity first, LifeData life) {
         Kin.Role r = Kin.role(c, life);
         // (an apprentice born in the nursery is not full-grown yet, and comes all the same: kits are told by their rank)
         return c.isAlive() && java.util.Objects.equals(c.getClanUUID(), first.getClanUUID())
                 && (r == Kin.Role.WARRIOR || r == Kin.Role.APPRENTICE || r == Kin.Role.DEPUTY)
                 && !c.getTags().contains(BookClans.BUSY_TAG) && !Pupils.isPupil(c)
-                && !c.onBorderPatrolFlag && !c.onHuntingPatrolFlag;
+                && !c.onBorderPatrolFlag && !c.onHuntingPatrolFlag
+                && com.ninjacat.greatjourney.clanlands.life.events.CampRoutine.fit(c);      // a lame or wounded cat stays in camp
     }
 
     /** "follow", "stay" or "home" to the patrol the player leads; false with no such patrol. */

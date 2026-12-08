@@ -110,6 +110,36 @@ public final class CampRoutineGameTests {
         cats.forEach(WCatEntity::discard);
     }
 
+    /** An event's hunting patrol is warriors, apprentices behind them: never the leader, deputy, medicine cat, elder, queen or kit. */
+    @GameTest(template = "empty")
+    public static void onlyWarriorsAreSentToHunt(GameTestHelper h) {
+        CampSite site = site(h);
+        List<WCatEntity> cats = clan(h);
+        try {
+            Set<String> went = new java.util.HashSet<>();
+            for (int seed = 0; seed < 40; seed++) {
+                List<WCatEntity> party = Happenings.hunters(site, cats, RandomSource.create(seed));
+                h.assertTrue(party.size() == 3, "three hunters go, got " + party.size());
+                for (WCatEntity c : party) {
+                    h.assertTrue(CampRoutine.partOf(c, site) == CampRoutine.Part.WARRIOR, Cats.plainName(c) + " is no warrior, and was sent to hunt");
+                    went.add(Cats.plainName(c));
+                }
+            }
+            h.assertTrue(went.equals(Set.of("Cedarfang", "Dovewing", "Emberpelt", "Flintstripe")), "every warrior gets a turn; went: " + went);
+            // two warriors hurt: the two left lead, and an apprentice makes up the patrol
+            for (WCatEntity c : cats) if (Set.of("Cedarfang", "Dovewing").contains(Cats.plainName(c))) c.setHealth(1);
+            List<WCatEntity> party = Happenings.hunters(site, cats, RandomSource.create(7));
+            h.assertTrue(party.stream().map(Cats::plainName).toList().subList(0, 2).containsAll(List.of("Emberpelt", "Flintstripe")), "the well warriors lead");
+            h.assertTrue(party.size() == 3 && party.get(2).getRank() == WCatEntity.Rank.APPRENTICE, "an apprentice goes along behind them");
+            // no warrior to lead: nobody goes
+            for (WCatEntity c : cats) if (CampRoutine.partOf(c, site) == CampRoutine.Part.WARRIOR) c.setHealth(1);
+            h.assertTrue(Happenings.hunters(site, cats, RandomSource.create(7)).isEmpty(), "apprentices do not hunt alone");
+        } finally {
+            cats.forEach(WCatEntity::discard);
+        }
+        h.succeed();
+    }
+
     /** A cat that has only done one or two things today is given something new (it used to be left to chance). */
     @GameTest(template = "empty")
     public static void aCatThatHasDoneLittleGetsSomethingNew(GameTestHelper h) {

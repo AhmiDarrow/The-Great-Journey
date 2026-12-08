@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.13
+
+- **Warriors do the hunting.** When the fresh-kill pile runs low, the hunting patrol the deputy calls is now made up of warriors, with an apprentice or two behind them when warriors are short. The leader, the deputy, the medicine cat, the elders and the nursing queens stay in camp (the same first three cats were sent every time, and they were often the leader and an elder). A different few warriors go each time, and a cat who is hurt, lame, busy or a player's own is left out.
+- **No hunting patrol in the dark or the rain.** The Clan's own hunting patrols wait for daylight and dry weather, as a deputy's orders already did. A hungry Clan still sends its hunters at once.
+- **Hurt cats stay home.** A deputy or leader ordering a patrol out, or gathering one to walk with, no longer takes a wounded cat or one with a broken paw or sore pads.
+- **Fixed: elders and queens on patrol.** An elder or a nursing queen could be the cat "hurt on patrol", be sent to meet a kittypet at the border, or be called into a border skirmish. Those are warriors' work now.
+
 ## 0.1.12
 
 - **Kits can play.** A kit can now ask any Clanmate to play, and any cat can play with the Clan's kits: talk to them and pick **Play with me!** Every cat has something to offer. **Moss-ball:** a ball is set down and the kits chase it; bat it as often as you can in a minute. **Tag:** catch the cat, then run while it chases you. **Hide and seek:** shut your eyes while the cat hides nearby, and listen for a mew. **A race** to a sparkling place a short run off. **The pounce:** creep up on a cat and freeze whenever it looks round. The medicine cat will test you on the herbs, and an elder will tell you a story. Other kits join in moss-ball and tag, the queens and elders watch, and a win leaves you quick on your paws for a while.

@@ -414,6 +414,7 @@ public final class Ranks {
         BookClans.Info info = BookClans.Info.of(clan);
         String leader = life.leader(clan), you = Joining.catName(p);
         WCatEntity leaderCat = Story.catNamed(p, clan, leader);
+        if (leaderCat != null && leaderCat.distanceTo(p) > 24) return false;   // asked of the leader, not typed from across the territory
         ClanPlayerRank rank = wc.members.get(p.getUUID());
         boolean deputy = what.equals("deputy");
         List<String> needs = deputy ? deputyNeeds(p) : leaderNeeds(p);

@@ -450,11 +450,35 @@ public final class BookClans {
     }
 
     /**
+     * Takes away the plants left hanging in and round a camp built before the painter cleared them (grass on the stone
+     * of the walls, toadstools over the air), once for a camp ({@link Nests#furnishIfDue}).
+     */
+    public static void weed(ServerLevel level, Landmark camp) {
+        int r = (int) camp.radius() + 16, cx = (int) Math.floor(camp.x()), cz = (int) Math.floor(camp.z());
+        int mid = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, cx, cz);
+        BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
+        for (int x = cx - r; x <= cx + r; x++) {
+            for (int z = cz - r; z <= cz + r; z++) {
+                if (!level.hasChunk(x >> 4, z >> 4)) continue;
+                for (int y = mid - 24; y <= mid + 48; y++) {   // upward: a tall plant's top goes after its foot
+                    var s = level.getBlockState(q.set(x, y, z));
+                    if (s.getBlock() instanceof net.minecraft.world.level.block.BushBlock && !s.canSurvive(level, q)) {
+                        level.setBlock(q, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+                    }
+                }
+            }
+        }
+    }
+
+    /**
      * Sets a cat that will not move (no AI, so no gravity either) down exactly on what it stands on: the top of a slab,
      * a moss bed, a snow layer or a path block, rather than the whole block's height above or below it. Call before
      * {@code addFreshEntity}. A still cat put a half block above a slab sat on the air all scene long.
      */
     public static void rest(ServerLevel level, WCatEntity cat) {
+        // and it is on the ground: nothing else ever says so for a cat that never moves, and Warrior Cats Events
+        // draws a standing cat that is not on the ground as falling (the leaders on the Great Rock paddled the air)
+        cat.setOnGround(true);
         BlockPos feet = cat.blockPosition();
         var at = level.getBlockState(feet).getCollisionShape(level, feet);
         double y;

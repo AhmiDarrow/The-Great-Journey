@@ -194,7 +194,10 @@ public final class Cats {
         for (int i = 0; i < 40; i++) {
             double a = r.nextDouble() * Math.PI * 2, d = min + r.nextDouble() * (max - min);
             double x = camp.x() + Math.cos(a) * d, z = camp.z() + Math.sin(a) * d;
-            if (Homeland.territoryAt(w, x, z) == c) return surface(level, (int) Math.floor(x), (int) Math.floor(z));
+            // loaded land only: an unloaded column's height is the bottom of the world (a lost kit was sent there)
+            if (Homeland.territoryAt(w, x, z) == c && level.hasChunk((int) Math.floor(x) >> 4, (int) Math.floor(z) >> 4)) {
+                return surface(level, (int) Math.floor(x), (int) Math.floor(z));
+            }
         }
         return null;
     }

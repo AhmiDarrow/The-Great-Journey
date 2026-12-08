@@ -38,6 +38,7 @@ public final class Deaths {
     static void diePeacefully(WCatEntity cat) {
         PENDING_CAUSE.put(cat.getUUID(), "old age");
         cat.hurt(cat.damageSources().starve(), Float.MAX_VALUE);
+        PENDING_CAUSE.remove(cat.getUUID());                      // spared, or of no book Clan: not "old age" at its real death
     }
 
     static void onDeath(LivingDeathEvent e) {

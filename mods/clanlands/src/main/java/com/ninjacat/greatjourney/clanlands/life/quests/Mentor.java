@@ -68,7 +68,7 @@ final class Mentor {
         }
         // done, with the mentor right there: the mentor asks for it (once a step; talking to them works as ever)
         if (t.readyToHandIn() && m.distanceTo(p) <= 12) {
-            if (ours && lead.accompanying()) {
+            if (lead != null && ours && lead.accompanying()) {   // (null: the walk was ended just above, and this threw)
                 Lead.stop(p);
                 lead = null;
             }

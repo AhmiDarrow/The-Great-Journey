@@ -37,8 +37,18 @@ final class MapPainter {
         return data;
     }
 
+    /** The world was left: its map must not greet the next one. */
+    static void clear() {
+        data = null;
+        wantRegion = -1;
+    }
+
     /** A map arrived from the server. */
     static void receive(MapData d) {
+        if (d.cells().length == 0) {                              // only what moves: the ground is the one we hold
+            if (data == null || data.region() != d.region()) return;
+            d = d.ground(data.cells(), data.shade());
+        }
         if (d.size() <= 0 || d.cells().length < d.size() * d.size() || d.shade().length < d.size() * d.size()) return;
         boolean sameGround = data != null && data.region() == d.region() && data.minX() == d.minX() && data.minZ() == d.minZ()
                 && data.size() == d.size() && java.util.Arrays.equals(data.cells(), d.cells());
@@ -51,7 +61,7 @@ final class MapPainter {
     static void show(int region) {
         wantRegion = region;
         lastAsk = System.currentTimeMillis();
-        PacketDistributor.sendToServer(new com.ninjacat.greatjourney.clanlands.net.ClanPayloads.RequestMap(region));
+        PacketDistributor.sendToServer(new com.ninjacat.greatjourney.clanlands.net.ClanPayloads.RequestMap(region, data == null ? -1 : data.region()));
     }
 
     /** Called every frame a map is drawn: a fresh copy once a second, so the player's marker follows them. */

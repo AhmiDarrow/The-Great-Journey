@@ -66,10 +66,24 @@ final class UiStyle {
     }
 
     /** Wraps plain text to lines no wider than {@code width}. */
+    private record Wrap(String text, int width, Style style, boolean unicode) {}
+
+    /** The last few hundred wrapped texts: screens wrap the same lines every frame, some of them twice. */
+    private static final java.util.Map<Wrap, List<String>> WRAPPED = new java.util.LinkedHashMap<>(256, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(java.util.Map.Entry<Wrap, List<String>> eldest) {
+            return size() > 512;
+        }
+    };
+
+    /** {@code text} broken into lines no wider than {@code width}. The list is shared: read it, never change it. */
     static List<String> wrap(Font font, String text, int width, Style style) {
-        List<String> out = new ArrayList<>();
-        for (FormattedText line : font.getSplitter().splitLines(text, width, style)) out.add(line.getString());
-        return out;
+        Wrap key = new Wrap(text, width, style, net.minecraft.client.Minecraft.getInstance().options.forceUnicodeFont().get());
+        return WRAPPED.computeIfAbsent(key, k -> {
+            List<String> out = new ArrayList<>();
+            for (FormattedText line : font.getSplitter().splitLines(text, width, style)) out.add(line.getString());
+            return List.copyOf(out);
+        });
     }
 
     static boolean over(double mx, double my, int x, int y, int w, int h) {

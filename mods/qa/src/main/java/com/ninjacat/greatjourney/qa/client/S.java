@@ -122,6 +122,47 @@ final class S {
         return cmd("qa check " + what);
     }
 
+    /**
+     * Watches every still (no-AI) cat near the player for two seconds, as the client draws them: how far each one
+     * moved or turned, and how high it stands over the block under it. A scene cat should do neither.
+     */
+    static Step stillCats(String name) {
+        final java.util.Map<Integer, double[]> seen = new java.util.HashMap<>();   // id -> minX,maxX,minY,maxY,minZ,maxZ,minRot,maxRot,minHead,maxHead
+        return of("still cats " + name, 200, false, (mc, age) -> {
+            if (mc.level == null || mc.player == null) return false;
+            for (net.minecraft.world.entity.Entity e : mc.level.entitiesForRendering()) {
+                if (!(e instanceof net.minecraft.world.entity.Mob m) || !m.isNoAi() || e.distanceTo(mc.player) > 64) continue;
+                double[] v = {e.getX(), e.getY(), e.getZ(), m.yBodyRot, m.yHeadRot};
+                double[] r = seen.computeIfAbsent(e.getId(), k -> new double[] {v[0], v[0], v[1], v[1], v[2], v[2], v[3], v[3], v[4], v[4]});
+                for (int i = 0; i < 5; i++) {
+                    r[i * 2] = Math.min(r[i * 2], v[i]);
+                    r[i * 2 + 1] = Math.max(r[i * 2 + 1], v[i]);
+                }
+            }
+            if (age < 40) return false;
+            int bad = 0;
+            for (var en : seen.entrySet()) {
+                net.minecraft.world.entity.Entity e = mc.level.getEntity(en.getKey());
+                if (e == null) continue;
+                double[] r = en.getValue();
+                net.minecraft.core.BlockPos feet = net.minecraft.core.BlockPos.containing(e.getX(), e.getY() - 0.01, e.getZ());
+                var shape = mc.level.getBlockState(feet).getCollisionShape(mc.level, feet);
+                double floor = shape.isEmpty() ? Double.NaN : feet.getY() + shape.max(net.minecraft.core.Direction.Axis.Y);
+                double moved = Math.max(r[1] - r[0], Math.max(r[3] - r[2], r[5] - r[4])), turned = Math.max(r[7] - r[6], r[9] - r[8]);
+                double over = e.getY() - floor;
+                boolean wrong = moved > 0.01 || turned > 1 || !(Math.abs(over) < 0.05) || !e.onGround();   // off the ground, it is drawn falling
+                if (wrong) bad++;
+                Driver.LOG.info("[QA] NOTE {} {} still-cat {} {} y {} over-floor {} moved {} turned {} pose {} onGround {} vel {} block {}", Driver.player(mc), Driver.scenario,
+                        wrong ? "WRONG" : "ok", e.getName().getString(), String.format("%.3f", e.getY()), String.format("%.3f", over), String.format("%.4f", moved),
+                        String.format("%.2f", turned), e.getPose(), e.onGround(), e.getDeltaMovement(), mc.level.getBlockState(feet).getBlock());
+            }
+            if (seen.isEmpty()) Driver.fail(mc, "still cats " + name, "no still cat near");
+            else if (bad > 0) Driver.fail(mc, "still cats " + name, bad + " of " + seen.size() + " float, move or turn");
+            else Driver.pass(mc, "still cats " + name);
+            return true;
+        });
+    }
+
     static Step clientCheck(String name, Predicate<Minecraft> p, String why) {
         return of("check " + name, 40, false, (mc, age) -> {
             if (p.test(mc)) Driver.pass(mc, name);

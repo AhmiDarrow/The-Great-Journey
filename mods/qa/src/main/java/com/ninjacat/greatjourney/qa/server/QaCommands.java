@@ -259,6 +259,32 @@ public final class QaCommands {
             return n;
         }));
         Portraits.register(qa);
+        // play (KitPlay): the game's own command, run beside the nearest cat of that rank the way its dialogue choice does
+        qa.then(Commands.literal("play").then(Commands.argument("kind", StringArgumentType.word()).then(Commands.argument("rank", StringArgumentType.word()).executes(c -> {
+            ServerPlayer p = c.getSource().getPlayerOrException();
+            String kind = StringArgumentType.getString(c, "kind"), rank = StringArgumentType.getString(c, "rank").toUpperCase(Locale.ROOT);
+            WCatEntity cat = nearestCat(p, rank);
+            if (cat == null) {
+                line("FAIL", p, "play " + kind, "no " + rank + " of the player's Clan within 96 blocks");
+                return 0;
+            }
+            Dialog.clear(p);
+            p.teleportTo(p.serverLevel(), cat.getX() + 3, cat.getY(), cat.getZ(), 90, 0);
+            p.getServer().getCommands().performPrefixedCommand(p.createCommandSourceStack(), "greatjourney quest game " + kind + " " + cat.getId());
+            // (the command runs after this one returns: "qa check playing" is what says whether the game began)
+            line("NOTE", p, "play " + kind, "asked " + (cat.getCustomName() == null ? "?" : cat.getCustomName().getString()));
+            return 1;
+        }))));
+        // the player becomes one of their Clan's kits (as one who joined kit-sized is)
+        qa.then(Commands.literal("kit").executes(c -> {
+            ServerPlayer p = c.getSource().getPlayerOrException();
+            var wc = Joining.clanOf(p);
+            if (wc == null) return 0;
+            net.snowteb.warriorcats_events.clan.ClanData.get(p.getServer().overworld()).changeMemberRank(p.getUUID(), wc.clanUUID,
+                    net.snowteb.warriorcats_events.clan.ClanData.ClanPlayerRank.KIT);
+            line("NOTE", p, "kit", "the player is a kit of " + wc.name);
+            return 1;
+        }));
         Watch.register(qa);
         d.register(qa);
     }
@@ -356,6 +382,27 @@ public final class QaCommands {
             case "standing" -> {
                 int n = QuestState.standing(p);
                 return n >= Integer.parseInt(arg) ? null : "standing " + n;
+            }
+            case "plants" -> {                               // no grass, fern or flower left hanging where it could not grow
+                List<String> hanging = new ArrayList<>();
+                int n = 0;
+                for (BlockPos q : BlockPos.betweenClosed(p.blockPosition().offset(-56, -24, -56), p.blockPosition().offset(56, 24, 56))) {
+                    if (!level.hasChunk(q.getX() >> 4, q.getZ() >> 4)) continue;
+                    BlockState st = level.getBlockState(q);
+                    if (!(st.getBlock() instanceof net.minecraft.world.level.block.BushBlock) || st.canSurvive(level, q)) continue;
+                    n++;
+                    if (hanging.size() < 12) hanging.add(BuiltInRegistries.BLOCK.getKey(st.getBlock()).getPath() + "@" + q.getX() + "," + q.getY() + "," + q.getZ()
+                            + " over " + BuiltInRegistries.BLOCK.getKey(level.getBlockState(q.below()).getBlock()).getPath());
+                }
+                return n == 0 ? null : n + " plants hang in the air: " + hanging;
+            }
+            case "playing" -> {
+                return com.ninjacat.greatjourney.clanlands.life.quests.KitPlay.playing(p) ? null : "no game is on";
+            }
+            case "played" -> {                               // the game ran to its end and gave its cats back
+                if (com.ninjacat.greatjourney.clanlands.life.quests.KitPlay.playing(p)) return "the game is still on";
+                long held = level.getEntitiesOfClass(WCatEntity.class, p.getBoundingBox().inflate(96), x -> x.getTags().contains("greatjourney_play")).size();
+                return held == 0 ? null : held + " cats are still held at play";
             }
             case "mentor" -> {
                 return QuestState.mentorName(p) != null ? null : "no mentor";

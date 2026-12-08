@@ -148,10 +148,12 @@ final class Friendship {
         return true;
     }
 
-    private static void leave(ServerLevel ow, ServerPlayer p) {
+    static void leave(ServerLevel ow, ServerPlayer p) {
         UUID id = HERE.remove(p.getUUID());
         UNTIL.remove(p.getUUID());
         SPOKEN.remove(p.getUUID());
+        // a question the friend asked goes with them (typed later, it was still answered); a Clanmate's stays
+        if (!"seen".equals(state(p).getString(ASKING))) state(p).remove(ASKING);
         Entity e = id == null ? null : ow.getEntity(id);
         if (e != null) e.discard();
     }

@@ -461,6 +461,8 @@ final class Happenings {
                         if (e instanceof WCatEntity cat) {
                             where = cat.blockPosition();
                             retreat(ow, cat);
+                        } else {
+                            ClanEvents.raiders.remove(id);         // not loaded: gone when it next loads (staleRaider)
                         }
                     }
                     if (where != null) Announce.tell(ow, c, where, Line.narrate("The raiders turn tail and flee back across the border."));

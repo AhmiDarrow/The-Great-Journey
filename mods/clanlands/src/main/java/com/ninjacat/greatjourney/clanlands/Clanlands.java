@@ -59,12 +59,15 @@ public final class Clanlands {
             if (e.getLevel() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD) ClanWorld.overworldLoaded(level);
         });
         NeoForge.EVENT_BUS.addListener(this::playerTick);
+        // a cat who comes back is told where they are again (and nobody is remembered for good)
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) -> lastTitle.remove(e.getEntity().getUUID()));
     }
 
     private void serverStarting(ServerAboutToStartEvent event) {
         long seed = event.getServer().getWorldData().worldGenOptions().seed();
         ClanWorld.start(seed, event.getServer().registryAccess());
         ClanWorld w = ClanWorld.current();
+        com.ninjacat.greatjourney.clanlands.life.rpg.ClanMaps.warm(w);
         LOG.info("Clanlands: the lake territories centre on ({}, {}); the old forest's Fourtrees is at ({}, {})",
                 (int) w.lake.centreX(), (int) w.lake.centreZ(), (int) w.forest.centreX(), (int) w.forest.centreZ());
         for (ClanMap m : w.maps()) {

@@ -54,7 +54,8 @@ public final class ClanNetwork {
     static boolean allowMap(ServerPlayer sp) {
         int now = sp.server.getTickCount();
         int[] l = last(sp);
-        if (now - l[3] < 8) return false;
+        // (3 ticks, not 8: a click on a region or a quest mark just after the once-a-second refresh was dropped unanswered)
+        if (now - l[3] < 3) return false;
         l[3] = now;
         return true;
     }
@@ -104,6 +105,8 @@ public final class ClanNetwork {
                     if (ctx.player() instanceof ServerPlayer sp && p.region() >= -1 && p.region() <= 2 && allowMap(sp)) {
                         var data = com.ninjacat.greatjourney.clanlands.life.rpg.ClanMaps.view(sp, p.region());
                         if (data != null && sp.connection.hasChannel(ClanPayloads.MapData.TYPE)) {
+                            // the ground never changes: a client that holds this region's is sent only what moves (51 KB a second saved)
+                            if (data.region() == p.have()) data = data.ground(new byte[0], new byte[0]);
                             net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp, data);
                         }
                     }

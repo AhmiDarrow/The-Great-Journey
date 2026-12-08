@@ -68,6 +68,64 @@ final class Scenarios {
                 s.add(waitTicks(400));
                 s.add(cmd("qa route"));
             }
+            case "scenes" -> {                               // focused: the still cats of a scene stand still, on the ground
+                newWorld(s, "S15-scenes", "menu.clanlands.campaign", "20261016", false);
+                s.add(dimension("starclan", 20 * 90));
+                s.add(waitTicks(100));
+                s.add(shot("dream-teachers"));
+                s.add(stillCats("dream"));
+                s.add(skipDream());
+                s.add(awaitDialogue("gathering", 20 * 90));
+                s.add(shot("gathering"));
+                s.add(stillCats("gathering"));
+                for (String map : List.of("forest", "lake")) {   // and no grass hangs in the air in ThunderClan's camps
+                    s.add(cmd("qa tp camp " + map + " thunderclan centre"));
+                    s.add(waitTicks(300));
+                    s.add(shot("camp-" + map));
+                    s.add(check("plants"));
+                }
+            }
+            case "play" -> {                                 // focused: every game, with the kits and then as a kit
+                newWorld(s, "S14-play", "menu.clanlands.free", "20261015", false);
+                s.add(skipDream());
+                s.add(dialogue("start", List.of("join a clan now", "thunderclan"), 120, true, 2));
+                s.add(awaitMove("to the camp", 40, 20 * 60));
+                s.add(waitTicks(100));
+                s.add(cmd("qa cats"));
+                s.add(cmd("qa talk kit"));                   // the real way in: the kit's own choices
+                s.add(dialogue("kit-play", List.of("shall we play", "play tag"), 60, true, 3));
+                s.add(waitTicks(60));
+                s.add(check("playing"));
+                s.add(shot("tag-running"));
+                s.add(waitTicks(20 * 50));
+                s.add(shot("tag-over"));
+                s.add(check("played"));
+                int[] lasts = {65, 95, 55, 100};
+                String[] kinds = {"ball", "hide", "race", "pounce"};
+                for (int i = 0; i < kinds.length; i++) {
+                    s.add(cmd("qa play " + kinds[i] + " kit"));
+                    s.add(waitTicks(120));
+                    s.add(shot(kinds[i] + "-running"));
+                    s.add(check("playing"));
+                    s.add(waitTicks(20 * lasts[i]));
+                    s.add(shot(kinds[i] + "-over"));
+                    s.add(check("played"));
+                }
+                s.add(cmd("qa kit"));                        // as a kit: any Clanmate plays, and none offers duties
+                s.add(waitTicks(40));
+                s.add(cmd("qa talk warrior"));                // a code moment kept waiting by the games is answered first
+                s.add(dialogue("waiting-moment", List.of("play with me", "sneak up and pounce", "leave it"), 60, false, 1));
+                s.add(waitTicks(1900));                      // (if that was the game, it runs out)
+                s.add(cmd("qa talk warrior"));
+                s.add(dialogue("warrior-play", List.of("play with me", "sneak up and pounce"), 60, true, 3));
+                s.add(waitTicks(140));
+                s.add(check("playing"));
+                s.add(shot("pounce-warrior"));
+                s.add(cmd("qa talk medicine"));
+                s.add(dialogue("herb-quiz", List.of("play with me", "test me on the herbs"), 60, true, 5));
+                s.add(check("played"));
+                s.add(cmd("qa state"));
+            }
             case "duties" -> {                               // focused: events then duties, to find a stuck scene
                 newWorld(s, "S5-events-then-duties", "menu.clanlands.free", "20261015", false);
                 s.add(skipDream());

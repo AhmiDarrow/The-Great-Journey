@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** Clears a plant underfoot before Warrior Cats Events looks at the ground of a claim ({@link ClaimGround}). */
 @Mixin(value = CtSClaimTerritory.class, remap = false)
 abstract class ClaimGroundMixin {
-    @Inject(method = "lambda$handle$0", at = @At("HEAD"), require = 1)
+    @Inject(method = "lambda$handle$0", at = @At("HEAD"), require = 0)   // 0: a Warrior Cats Events update that renames it must not stop the game starting
     private static void clanlands$clearPlant(IPayloadContext context, CtSClaimTerritory packet, CallbackInfo ci) {
         if (context.player() instanceof ServerPlayer p) ClaimGround.clear(p);
     }

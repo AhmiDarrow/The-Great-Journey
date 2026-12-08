@@ -178,7 +178,7 @@ public final class LifeData extends SavedData {
     }
 
     public List<Fallen> starClan() {
-        return List.copyOf(starClan);
+        return java.util.Collections.unmodifiableList(starClan);   // a view: asked every second, and the list is long
     }
 
     /** The Campaign founds the Clans itself (in the old forest first): it records each one here like setup does. */

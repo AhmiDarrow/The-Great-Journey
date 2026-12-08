@@ -277,6 +277,11 @@ public final class ClanPayloads {
             return s.length() <= max ? s : s.substring(0, max - 1) + "…";
         }
 
+        /** The same view over this ground (none at all, for a client that already holds the region's; or its own, put back). */
+        public MapData ground(byte[] cells, byte[] shade) {
+            return new MapData(region, regions, minX, minZ, cell, size, cells, shade, legend, pois, here, px, pz, yaw, marks, spots);
+        }
+
         @Override
         public Type<? extends CustomPacketPayload> type() {
             return TYPE;
@@ -284,10 +289,14 @@ public final class ClanPayloads {
     }
 
     /** C2S: please send the map of {@code region} (-1: the region I am in). */
-    public record RequestMap(int region) implements CustomPacketPayload {
+    /** {@code have}: the region whose ground the client already holds (-1 for none), so it is not sent again every second. */
+    public record RequestMap(int region, int have) implements CustomPacketPayload {
         public static final Type<RequestMap> TYPE = id("request_map");
         public static final StreamCodec<RegistryFriendlyByteBuf, RequestMap> STREAM_CODEC =
-                StreamCodec.of((b, p) -> b.writeVarInt(p.region + 1), b -> new RequestMap(b.readVarInt() - 1));
+                StreamCodec.of((b, p) -> {
+                    b.writeVarInt(p.region + 1);
+                    b.writeVarInt(p.have + 1);
+                }, b -> new RequestMap(b.readVarInt() - 1, b.readVarInt() - 1));
 
         @Override
         public Type<? extends CustomPacketPayload> type() {

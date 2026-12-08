@@ -107,7 +107,7 @@ final class CampMoments {
     static void sitVigil(ServerPlayer p, WCatEntity cat) {
         ServerLevel ow = p.getServer().overworld();
         LifeData.Fallen lost = vigil(p, LifeData.get(ow), ow.getGameTime());
-        if (lost == null) return;
+        if (lost == null || !Talk.clanmate(p, cat)) return;
         QuestState.root(p).putString(SAT, key(lost));
         Ui.play(p, List.of(
                 Line.narrate("You lie down beside " + Kin.name(cat) + " in the middle of the camp and press your nose to " + lost.name()

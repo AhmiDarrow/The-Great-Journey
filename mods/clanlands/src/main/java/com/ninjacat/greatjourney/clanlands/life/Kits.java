@@ -102,13 +102,14 @@ public final class Kits {
         // a medicine cat's apprentice whose cat is still drawn as a kit simply grows
         if (rank == ClanData.ClanPlayerRank.MEDICINEAPP && kitAged(p)) grow(p, WCEPlayerData.Age.APPRENTICE);
         if (rank != ClanData.ClanPlayerRank.KIT) return;
+        com.ninjacat.greatjourney.clanlands.life.quests.KitPlay.invite(p);   // the Clan's kits come asking
         long since = Journey.stamped(p, SINCE);
         long now = p.level().getGameTime();
         if (since == 0) {
             begin(p);
             return;
         }
-        if (now - since < KIT_TICKS || Dialog.busy(p)) return;
+        if (now - since < KIT_TICKS || Dialog.busy(p) || com.ninjacat.greatjourney.clanlands.life.quests.KitPlay.playing(p)) return;   // the ceremony waits for a game to end
         Clan c = clanOf(p);
         ClanWorld w = ClanWorld.current();
         if (c == null || w == null) return;
@@ -156,6 +157,8 @@ public final class Kits {
         lines.add(Line.say(leader, info.colour, "Let all cats old enough to catch their own prey gather beneath the Highrock for a Clan meeting!").speakerEntity(leaderCat));
         lines.add(Line.say(leader, info.colour, "This kit has reached the age to become an apprentice. From this day on, until they have earned their warrior name, "
                 + "this apprentice will be known as " + name + ".").speakerEntity(leaderCat));
+        String play = com.ninjacat.greatjourney.clanlands.life.quests.KitPlay.remembered(p);
+        if (play != null) lines.add(Line.say(leader, info.colour, "The whole Clan has watched this kit at play: " + play + ". May they serve their Clan as gladly.").speakerEntity(leaderCat));
         lines.add(Line.say(leader, info.colour, "A mentor will find you in camp, " + name + ". Learn our ways, and feed the Clan before yourself.").speakerEntity(leaderCat));
         lines.add(Line.narrate("The Clan calls your new name: " + name + "! " + name + "!"));
         if (nest) lines.add(Line.narrate("Your nest moves from the nursery to the apprentices' den."));

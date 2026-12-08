@@ -35,9 +35,14 @@ public final class Quests {
         NeoForge.EVENT_BUS.addListener(Ranks::onDeath);
         NeoForge.EVENT_BUS.addListener(Tracking::onFished);
         Patrols.init();
+        KitPlay.init();
         NeoForge.EVENT_BUS.addListener(DarkForest::onWake);
         NeoForge.EVENT_BUS.addListener(Friendship::onInteract);
         NeoForge.EVENT_BUS.addListener(Friendship::onJoin);
+        // a friend waiting at the border goes when their cat logs out (it sat there, untouchable, until the land reloaded)
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) -> {
+            if (e.getEntity() instanceof ServerPlayer p) Friendship.leave(p.serverLevel(), p);
+        });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> Friendship.reset());
         NeoForge.EVENT_BUS.addListener(Homestead::onInteract);
         NeoForge.EVENT_BUS.addListener(Homestead::onJoin);
@@ -88,7 +93,9 @@ public final class Quests {
         q.then(Commands.literal("code").then(Commands.argument("which", StringArgumentType.word()).executes(c ->
                 CodeMoments.answer(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "which")) ? 1 : 0)));
         // a prophecy puzzled out with the medicine cat (Riddles)
-        q.then(withCat("prophecy", (p, cat) -> Riddles.ask(p, Kin.name(cat))));
+        q.then(withCat("prophecy", (p, cat) -> {
+            if (Talk.clanmate(p, cat)) Riddles.ask(p, Kin.name(cat));
+        }));
         q.then(Commands.literal("riddle").then(Commands.argument("guess", StringArgumentType.word()).executes(c ->
                 Riddles.guess(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "guess")) ? 1 : 0)));
         // the Dark Forest's offer and StarClan's question (DarkForest), and a friend across the border (Friendship)
@@ -101,6 +108,19 @@ public final class Quests {
         q.then(withCat("tongues", CampMoments::tongues));
         q.then(withCat("tale", (p, cat) -> Ui.play(p, CampMoments.tale(p, Kin.name(cat)))));
         q.then(withCat("vigil", CampMoments::sitVigil));
+        // play: a kit with any Clanmate, any cat with the kits (KitPlay)
+        q.then(withCat("play", KitPlay::menu));
+        var game = Commands.literal("game");
+        for (KitPlay.Kind k : KitPlay.Kind.values()) game.then(withCat(k.word(), (p, cat) -> KitPlay.start(p, cat, k)));
+        q.then(game);
+        q.then(withCat("quiz", KitPlay::quiz));
+        q.then(Commands.literal("answer").then(Commands.argument("cat", IntegerArgumentType.integer()).then(Commands.argument("herb", IntegerArgumentType.integer(0, Tasks.HERBS.length - 1)).executes(c -> {
+            ServerPlayer p = c.getSource().getPlayerOrException();
+            WCatEntity cat = Talk.catFor(p, IntegerArgumentType.getInteger(c, "cat"));
+            if (cat == null) return 0;
+            KitPlay.answer(p, cat, IntegerArgumentType.getInteger(c, "herb"));
+            return 1;
+        }))));
         var wanderer = Commands.literal("wanderer");
         for (String what : new String[] {"welcome", "turn"}) {
             wanderer.then(Commands.literal(what).then(Commands.argument("cat", IntegerArgumentType.integer()).executes(c ->

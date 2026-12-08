@@ -17,6 +17,9 @@
     "NamespacedSurfaceRuleMixin",
     "ClaimGroundMixin"
   ],
+  "client": [
+    "VariantMenuMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   }

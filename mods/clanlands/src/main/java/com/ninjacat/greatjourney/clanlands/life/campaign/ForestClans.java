@@ -122,6 +122,9 @@ final class ForestClans {
         return Info.of(c).land;
     }
 
+    /** Camps being filled just now (their land still loading), so none is filled twice. Forgotten when the server stops. */
+    static final java.util.Set<String> FILLING = new java.util.HashSet<>();
+
     /** Fills a forest camp with its Clan the first time it loads, and settles arriving Clans into the lake camps. */
     static void populateIfDue(ServerLevel level, ChunkPos loaded, CampaignData cd) {
         ClanWorld w = ClanWorld.current();
@@ -130,21 +133,26 @@ final class ForestClans {
         for (Clan c : Clan.values()) {
             if (!cd.departed && !cd.forestPopulated.contains(c)) {
                 Landmark camp = Homeland.forestCamp(w, c);
-                if (new ChunkPos(BlockPos.containing(camp.x(), 0, camp.z())).equals(loaded)) {
-                    cd.forestPopulated.add(c);
-                    cd.setDirty();
-                    level.getServer().execute(() -> ChunkWait.whenLoaded(level, camp.x(), camp.z(), (int) camp.radius(), () -> populate(level, w, life, c, camp, null)));
+                // marked as filled only once it is: a world closed while the camp was still loading kept it empty for good
+                if (new ChunkPos(BlockPos.containing(camp.x(), 0, camp.z())).equals(loaded) && FILLING.add("forest " + c)) {
+                    level.getServer().execute(() -> ChunkWait.whenLoaded(level, camp.x(), camp.z(), (int) camp.radius(), () -> {
+                        populate(level, w, life, c, camp, null);
+                        cd.forestPopulated.add(c);
+                        cd.setDirty();
+                    }));
                 }
             } else if (!cd.departed) {
                 Nests.furnishIfDue(level, Homeland.forestCamp(w, c), loaded);       // filled before every den had its nests
             }
             if (cd.lakeFounded && !cd.lakeArrived.contains(c)) {
                 Landmark camp = w.lake.camp(c);
-                if (new ChunkPos(BlockPos.containing(camp.x(), 0, camp.z())).equals(loaded)) {
-                    cd.lakeArrived.add(c);
-                    cd.setDirty();
+                if (new ChunkPos(BlockPos.containing(camp.x(), 0, camp.z())).equals(loaded) && FILLING.add("lake " + c)) {
                     List<String> roster = cd.roster.getOrDefault(c, List.of());
-                    level.getServer().execute(() -> ChunkWait.whenLoaded(level, camp.x(), camp.z(), (int) camp.radius(), () -> populate(level, w, life, c, camp, roster)));
+                    level.getServer().execute(() -> ChunkWait.whenLoaded(level, camp.x(), camp.z(), (int) camp.radius(), () -> {
+                        populate(level, w, life, c, camp, roster);
+                        cd.lakeArrived.add(c);
+                        cd.setDirty();
+                    }));
                 }
             } else if (cd.lakeArrived.contains(c)) {
                 Nests.furnishIfDue(level, w.lake.camp(c), loaded);

@@ -56,6 +56,7 @@ public final class ClanClient {
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> {
             waitingScene = null;
             SubtitleOverlay.clear();
+            MapPainter.clear();
         });
     }
 
@@ -92,6 +93,14 @@ public final class ClanClient {
     private static void tick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
+        // a still cat (no AI: a scene's, a Gathering's, StarClan's) is on the ground. The server only says so every
+        // three seconds, and a cat saved by an older version never did: Warrior Cats Events drew those falling,
+        // paddling the air where they stood
+        if (mc.level != null) {
+            for (net.minecraft.world.entity.Entity e : mc.level.entitiesForRendering()) {
+                if (e instanceof net.snowteb.warriorcats_events.entity.custom.wcat.WCatEntity cat && cat.isNoAi() && !cat.onGround()) cat.setOnGround(true);
+            }
+        }
         if (waitingScene != null && mc.screen == null && !TourClient.active()) {
             ClanPayloads.OpenDialogue s = waitingScene;
             waitingScene = null;

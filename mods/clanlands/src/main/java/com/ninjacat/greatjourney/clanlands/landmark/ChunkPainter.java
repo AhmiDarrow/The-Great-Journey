@@ -29,6 +29,13 @@ public final class ChunkPainter {
     public void set(int x, int y, int z, BlockState state) {
         if (inside(x, z) && y > level.getMinBuildHeight() && y < level.getMaxBuildHeight()) {
             level.setBlock(pos.set(x, y, z), state, 2);
+            // grass, ferns and toadstools that stood here before must not be left on stone, or on the air: with no
+            // block update they stayed, hanging on the walls of the camps
+            for (int up = 1; up <= 2; up++) {
+                BlockState above = level.getBlockState(pos.set(x, y + up, z));
+                if (!(above.getBlock() instanceof net.minecraft.world.level.block.BushBlock) || above.canSurvive(level, pos)) break;
+                level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+            }
         }
     }
 

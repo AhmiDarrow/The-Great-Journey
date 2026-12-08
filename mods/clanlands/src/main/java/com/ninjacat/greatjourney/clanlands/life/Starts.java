@@ -502,7 +502,17 @@ public final class Starts {
             ServerLevel ow = p.serverLevel();
             // the last guide, left behind when the player walked off: it goes home, rather than a new one joining it
             CompoundTag d = seekData(p);
-            if (d.hasUUID("guide") && ow.getEntity(d.getUUID("guide")) instanceof WCatEntity old) sendHome(old);
+            if (d.hasUUID("guide")) {
+                if (ow.getEntity(d.getUUID("guide")) instanceof WCatEntity old) {
+                    sendHome(old);
+                } else {
+                    // out of sight in unloaded land: off its Clan's list now (each new guide left one more name on it),
+                    // and gone itself when that land next loads (Lead)
+                    var clans = net.snowteb.warriorcats_events.clan.ClanData.get(ow.getServer().overworld());
+                    var was = clans.getClanByCat(d.getUUID("guide"));
+                    if (was != null && was.clanCats.remove(d.getUUID("guide")) != null) clans.setDirty();
+                }
+            }
             UUID id = LifeData.get(ow).clanId(clan.clan);
             if (id == null) return null;
             Landmark camp = Homeland.camp(ClanWorld.current(), clan.clan);

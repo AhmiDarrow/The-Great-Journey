@@ -133,15 +133,13 @@ public final class Traffic {
     }
 
     private static void tick(ServerTickEvent.Post e) {
+        if (!LAST_REEK.isEmpty() && e.getServer().getTickCount() % 6000 == 0) LAST_REEK.keySet().removeIf(id -> e.getServer().getPlayerList().getPlayer(id) == null);
         MinecraftServer server = e.getServer();
         ServerLevel level = server.overworld();
         ClanWorld w = ClanWorld.current();
         if (w == null || !ClanWorld.isClanWorld(level)) return;
-        if (!TrafficConfig.ENABLED.get()) {
-            if (!ACTIVE.isEmpty()) clear();
-            return;
-        }
-        drive(level);
+        drive(level);                                         // with traffic off too: the tour's monster and an operator's still drive past
+        if (!TrafficConfig.ENABLED.get()) return;
         if (server.getTickCount() % 20 == 0) spawnNearCats(level, w);
     }
 

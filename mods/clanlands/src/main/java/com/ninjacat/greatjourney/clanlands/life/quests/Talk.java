@@ -108,9 +108,12 @@ final class Talk {
                 return;
             }
         }
-        List<Choice> choices = new ArrayList<>(List.of(
-                Choice.of("Do you need help?", "greatjourney quest help " + cat.getId()),
-                Choice.of("Tell me about the Clan", "greatjourney quest clan " + cat.getId())));
+        // a kit is too young for duties (the deputy sent one on a border patrol): a kit plays, and anyone can play with a kit
+        List<Choice> choices = new ArrayList<>();
+        boolean kit = Kin.role(p) == Role.KIT;
+        if (KitPlay.plays(p, role)) choices.add(Choice.of(kit ? "Play with me!" : "Shall we play?", "greatjourney quest play " + cat.getId()));
+        if (!kit) choices.add(Choice.of("Do you need help?", "greatjourney quest help " + cat.getId()));
+        choices.add(Choice.of("Tell me about the Clan", "greatjourney quest clan " + cat.getId()));
         // the leader decides a cat's place in the Clan: a medicine cat's path, the elders' den, the nursery (Paths)
         // (where a player leads, their deputy hears it; and the leader names a deputy by talking to a warrior)
         boolean leading = Ranks.leads(p);
@@ -344,11 +347,17 @@ final class Talk {
         }
         Task duty = dutyFor(p, role, name, cat, day);
         if (duty == null) {
-            Dialog.play(p, Line.say(name, colour, switch (role) {
+            Line no = Line.say(name, colour, switch (role) {
                 case LEADER -> "My deputy sees to the patrols. Ask them, and serve your Clan well.";
                 case KIT -> "Help? Play moss-ball with me!";
                 default -> "Not today, thank you.";
-            }).speakerEntity(cat));
+            }).speakerEntity(cat);
+            Dialog.play(p, role != Role.KIT ? no
+                    : no.withChoices(Choice.of("Let's play!", "greatjourney quest play " + cat.getId()), Choice.of("Goodbye", "greatjourney quest bye")));
+            return;
+        }
+        if (Kin.role(p) == Role.KIT) {                       // typed, or asked before they were found to be a kit
+            Dialog.play(p, Line.say(name, colour, "You're too small for that yet, " + Joining.catName(p) + "! Go and play: a Clan needs strong kits.").speakerEntity(cat));
             return;
         }
         var ow = p.serverLevel().getServer().overworld();
@@ -375,7 +384,7 @@ final class Talk {
     }
 
     static void accept(ServerPlayer p, WCatEntity cat) {
-        if (!clanmate(p, cat)) return;                  // the command can be typed at any cat: only your own Clan asks
+        if (!clanmate(p, cat) || Kin.role(p) == Role.KIT) return;   // the command can be typed at any cat: only your own Clan asks, and never a kit
         LifeData life = LifeData.get(p.serverLevel().getServer().overworld());
         String name = Kin.name(cat);
         long day = p.level().getDayTime() / 24000L;

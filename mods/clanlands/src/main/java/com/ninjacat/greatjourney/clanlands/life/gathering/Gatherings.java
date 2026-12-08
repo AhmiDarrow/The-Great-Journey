@@ -129,7 +129,8 @@ public final class Gatherings {
     static boolean campaignScene(ServerLevel ow, double x, double z, double r) {
         if (!campaign(ow)) return false;
         AABB box = new AABB(x - r, ow.getMinBuildHeight(), z - r, x + r, ow.getMaxBuildHeight(), z + r);
-        return !ow.getEntitiesOfClass(Entity.class, box, e -> e.getTags().contains(CAMPAIGN_SCENE)).isEmpty();
+        // (cats only: every scene entity is one, and looking at every item and mob there each second was not free)
+        return !ow.getEntitiesOfClass(net.snowteb.warriorcats_events.entity.custom.wcat.WCatEntity.class, box, e -> e.getTags().contains(CAMPAIGN_SCENE)).isEmpty();
     }
 
     /** At the lake, the Campaign has not held its first island Gathering yet: ours waits for it. */

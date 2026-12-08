@@ -100,6 +100,10 @@ public final class Nests extends SavedData {
     public static void furnishIfDue(ServerLevel level, Landmark camp, ChunkPos loaded) {
         if (!new ChunkPos(BlockPos.containing(camp.x(), 0, camp.z())).equals(loaded)) return;
         Nests n = get(level.getServer().overworld());
+        if (n.furnished.add(key(camp) + ":weeded")) {              // a camp built before the painter cleared its hanging plants
+            n.setDirty();
+            level.getServer().execute(() -> ChunkWait.whenLoaded(level, camp.x(), camp.z(), (int) camp.radius(), () -> BookClans.weed(level, camp)));
+        }
         if (!n.furnished.add(key(camp))) return;
         n.setDirty();
         level.getServer().execute(() -> ChunkWait.whenLoaded(level, camp.x(), camp.z(), (int) camp.radius(), () -> BookClans.furnish(level, camp)));

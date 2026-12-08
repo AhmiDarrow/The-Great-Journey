@@ -49,7 +49,8 @@ final class Weather {
             ServerLevel ow = e.getServer().overworld();
             if (ClanWorld.current() == null || !ClanWorld.isClanWorld(ow)) return;
             WeatherData d = WeatherData.get(ow);
-            if ("fire".equals(d.kind)) containFire(ow, d);
+            // (every fifth tick, and only with the fire's land loaded: this looks at twelve thousand blocks)
+            if ("fire".equals(d.kind) && e.getServer().getTickCount() % 5 == 0 && ow.isLoaded(BlockPos.of(d.fireCentre))) containFire(ow, d);
         });
     }
 
@@ -69,7 +70,7 @@ final class Weather {
     /** Whether this weather could start now (season, sky, nothing else running, enabled). */
     static boolean canStart(ServerLevel ow, ClanEvents.Kind k) {
         WeatherData d = WeatherData.get(ow);
-        if (d.active() || !d.changes.isEmpty()) return false;
+        if (d.active()) return false;      // (ice still to melt in land nobody has gone back to does not hold the next weather up)
         Seasons.Season s = Seasons.season(ow);
         return switch (k) {
             case FREEZE -> EventsConfig.FREEZE.get() && s == Seasons.Season.LEAF_BARE;
@@ -86,16 +87,16 @@ final class Weather {
         return t > 22500 || t < 2500;
     }
 
-    /** The weather event still running or still being undone, or null: only one at a time. */
+    /** The weather event running now, or null: only one at a time. */
     static String running(ServerLevel ow) {
         WeatherData d = WeatherData.get(ow);
-        return d.active() || !d.changes.isEmpty() ? d.kind : null;
+        return d.active() ? d.kind : null;
     }
 
     /** Starts a weather event for a Clan; {@code force} skips the season and sky checks (for testing). */
     static boolean start(ServerLevel ow, Clan c, ClanEvents.Kind k, RandomSource r, boolean force) {
         WeatherData d = WeatherData.get(ow);
-        if (d.active() || !d.changes.isEmpty()) return false;
+        if (d.active()) return false;      // (ice still to melt in land nobody has gone back to does not hold the next weather up)
         if (!force && !canStart(ow, k)) return false;
         List<WCatEntity> cats = Cats.atCamp(ow, c);
         Info info = Info.of(c);
@@ -108,7 +109,7 @@ final class Weather {
         boolean ok = switch (k) {
             case FREEZE -> {
                 d.until = ow.getGameTime() + FREEZE_CAP_TICKS;
-                freezeNearPlayers(ow, d);
+                freezeNearPlayers(ow, d, -1);
                 snowCamps(ow, d, r);
                 Announce.tell(ow, c, camp,
                         Line.say(deputy, info.colour, "The lake's frozen at the edges. Careful out there: the ice is thin, and it won't hold a cat for long."),
@@ -190,7 +191,8 @@ final class Weather {
             switch (d.kind) {
                 case "freeze" -> {
                     over |= !d.forced && !Seasons.isLeafBare(ow);
-                    if (!over && ow.getServer().getTickCount() % 600 == 0) freezeNearPlayers(ow, d);
+                    // a thirtieth of the columns each second, not all of them every thirty: that was a stall on a shoreline
+                    if (!over) freezeNearPlayers(ow, d, ow.getServer().getTickCount() / 20 % 30);
                 }
                 case "flood" -> over |= !d.forced && !ow.isRaining();
                 case "drought" -> over |= !d.forced && ow.isRaining();
@@ -204,7 +206,7 @@ final class Weather {
             }
             if (over) end(ow, d);
         }
-        if (!d.changes.isEmpty() && !d.active()) {
+        if (!d.changes.isEmpty() && !d.active() && ow.getServer().getTickCount() / 20 % 5 == 0) {   // every five seconds: the list can be long
             if (d.restoreLoaded(ow) == 0) d.restoring = false;
         }
         if (!d.moved.isEmpty() && !d.active()) returnHome(ow, d);
@@ -239,11 +241,12 @@ final class Weather {
     // ---- freeze ------------------------------------------------------------------------------------------------
 
     /** Freezes the lake's shallow edge (open water within 6 blocks of the shore) around every player near the lake. */
-    private static void freezeNearPlayers(ServerLevel ow, WeatherData d) {
+    private static void freezeNearPlayers(ServerLevel ow, WeatherData d, int slice) {
         LakeLands lake = ClanWorld.current().lake;
         for (ServerPlayer p : ow.getServer().getPlayerList().getPlayers()) {
             if (p.level() != ow || !lake.covers(p.getX(), p.getZ())) continue;
             for (int x = p.getBlockX() - 64; x <= p.getBlockX() + 64 && d.changes.size() < MAX_CHANGES; x++) {
+                if (slice >= 0 && Math.floorMod(x, 30) != slice) continue;
                 for (int z = p.getBlockZ() - 64; z <= p.getBlockZ() + 64; z++) {
                     BlockPos top = edgeWater(ow, lake, x, z, 6);
                     if (top != null && !d.changes.containsKey(top.asLong())) d.change(ow, top, Blocks.ICE.defaultBlockState());
@@ -285,7 +288,7 @@ final class Weather {
             int rad = (int) Math.max(8, camp.radius() - 8);
             for (int x = (int) camp.x() - rad; x <= (int) camp.x() + rad; x++) {
                 for (int z = (int) camp.z() - rad; z <= (int) camp.z() + rad; z++) {
-                    if (Math.hypot(x - camp.x(), z - camp.z()) > rad) continue;
+                    if (Math.hypot(x - camp.x(), z - camp.z()) > rad || !ow.hasChunk(x >> 4, z >> 4)) continue;   // never load land for snow
                     BlockPos top = Cats.surface(ow, x, z);
                     BlockState at = ow.getBlockState(top), below = ow.getBlockState(top.below());
                     int layers = 1 + r.nextInt(2);

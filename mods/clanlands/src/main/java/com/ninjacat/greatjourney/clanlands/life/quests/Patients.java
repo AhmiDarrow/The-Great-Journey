@@ -140,7 +140,7 @@ public final class Patients {
         }
         if (type == null) return true;
         if (!(level.getEntity(id) instanceof WCatEntity c)) return false;   // not loaded: wait for it
-        return !c.isAlive() || !c.hasDisease(type) || c.getDisease(type).isHealed();
+        return c.isAlive() && (!c.hasDisease(type) || c.getDisease(type).isHealed());   // a patient who died was not cured
     }
 
     /** The disease's name in lower case ("fever", "whitecough"). */

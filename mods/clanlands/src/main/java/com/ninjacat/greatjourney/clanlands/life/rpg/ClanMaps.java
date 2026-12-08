@@ -138,6 +138,20 @@ public final class ClanMaps {
         return CACHE[region];
     }
 
+    /**
+     * Draws the three regions' maps ahead of time, off the server thread: the first cat to open a map used to make
+     * every player wait while tens of thousands of points of land were sampled in one tick.
+     */
+    public static void warm(ClanWorld w) {
+        java.util.concurrent.CompletableFuture.runAsync(() -> {
+            try {
+                for (int region = 0; region < CACHE.length; region++) base(w, region);
+            } catch (RuntimeException e) {
+                // drawn when first asked for instead, as before
+            }
+        });
+    }
+
     static ClanMap mapOf(ClanWorld w, int region) {
         return switch (region) {
             case FOREST -> w.forest;

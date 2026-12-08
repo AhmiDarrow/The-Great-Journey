@@ -35,7 +35,7 @@ final class Felling {
         for (int tries = 0; tries < 8; tries++) {
             double ang = r.nextDouble() * Math.PI * 2, dist = 90 + r.nextDouble() * 80;
             int cx = (int) Math.floor(p.getX() + Math.cos(ang) * dist), cz = (int) Math.floor(p.getZ() + Math.sin(ang) * dist);
-            if (!spared(w, cx, cz) && level.isLoaded(new BlockPos(cx - SIZE, 0, cz - SIZE)) && level.isLoaded(new BlockPos(cx + SIZE, 0, cz + SIZE))
+            if (!spared(w, cx, cz) && level.hasChunksAt(new BlockPos(cx - SIZE, 0, cz - SIZE), new BlockPos(cx + SIZE, 0, cz + SIZE))
                     && Homeland.forestTerritoryAt(w, cx, cz) != null) {
                 fell(level, cx, cz, r);
                 level.playSound(null, new BlockPos(cx, p.getBlockY(), cz), SoundEvents.RAVAGER_ROAR, SoundSource.AMBIENT, 2.5F, 0.55F);

@@ -54,7 +54,7 @@ soundCategory_master:0.0
 narrator:0
 autoJump:false
 """
-SUITE_MINUTES = {"smoke": 12, "free-main": 75, "free-starts": 60, "campaign": 60, "tour": 30, "mp": 50}
+SUITE_MINUTES = {"smoke": 12, "play": 30, "scenes": 15, "free-main": 75, "free-starts": 60, "campaign": 60, "tour": 30, "mp": 50}
 
 
 def log(msg: str) -> None:

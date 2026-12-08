@@ -85,6 +85,7 @@ public final class Campaign {
     public static void init(IEventBus modBus) {
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> start(e.getServer()));
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> {
+            ForestClans.FILLING.clear();
             Homeland.setForest(false);
             SceneCats.reset();
         });

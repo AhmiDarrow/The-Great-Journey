@@ -124,7 +124,8 @@ public final class Pupils {
         }
         boolean healer = rank == ClanPlayerRank.MEDICINE;
         if (id == null) {
-            if (now >= root.getLong("pupilNext") && toCamp < camp.radius() + 20 && p.level() == ow && !Tasks.night(ow)) assign(p, clan, wc, healer);
+            if (now >= root.getLong("pupilNext") && now >= root.getLong("pupilTry") && toCamp < camp.radius() + 20 && p.level() == ow && !Tasks.night(ow)
+                    && !assign(p, clan, wc, healer)) root.putLong("pupilTry", now + 200);   // no apprentice free: look again in ten seconds, not every one
             return;
         }
         WCatEntity cat = loaded(p);

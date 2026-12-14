@@ -445,7 +445,7 @@ public final class Lead {
     private static final net.minecraft.world.level.pathfinder.PathFinder FINDER = finder();
 
     private static net.minecraft.world.level.pathfinder.PathFinder finder() {
-        var walk = new net.minecraft.world.level.pathfinder.WalkNodeEvaluator();
+        var walk = new com.ninjacat.greatjourney.clanlore.nav.CatNodeEvaluator();   // keeps off the Thunderpath's asphalt where it can
         walk.setCanPassDoors(false);
         walk.setCanOpenDoors(false);
         walk.setCanFloat(true);                         // a swim only when there is no dry way: water costs the cat's malus

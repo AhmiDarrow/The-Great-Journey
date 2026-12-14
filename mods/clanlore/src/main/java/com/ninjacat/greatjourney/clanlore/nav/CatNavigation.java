@@ -89,6 +89,22 @@ public class CatNavigation extends GroundPathNavigation {
         planner = p;
     }
 
+    /** Tells whether a Twoleg monster is coming along the Thunderpath at x, z (or still passing it). */
+    @FunctionalInterface
+    public interface Traffic {
+        boolean coming(ServerLevel level, double x, double z);
+    }
+
+    private static volatile Traffic traffic;
+
+    /** Installs the pack's Thunderpath traffic, so cats wait at the verge for a monster to pass before they cross. */
+    public static void traffic(@Nullable Traffic t) {
+        traffic = t;
+    }
+
+    /** Longest a cat waits at the verge (ten seconds): then it crosses anyway. */
+    static final int WAIT_LIMIT = 20 * 10;
+
     // ---- the walk under way, if any ----
     @Nullable
     private BlockPos goal;
@@ -106,6 +122,10 @@ public class CatNavigation extends GroundPathNavigation {
     private int stuckTimes, legFails;
     @Nullable
     private Path stuckPath;
+    /** Where it waits for a monster to pass before stepping onto the Thunderpath, and since when. */
+    @Nullable
+    private BlockPos waitingAt;
+    private long waitSince, crossFreelyUntil;
 
     // ---- memory ----
     private final Long2LongOpenHashMap shunned = new Long2LongOpenHashMap();
@@ -251,6 +271,7 @@ public class CatNavigation extends GroundPathNavigation {
         stuckTimes = 0;
         legFails = 0;
         stuckPath = null;
+        waitingAt = null;
     }
 
     private void failed(BlockPos target) {
@@ -280,7 +301,7 @@ public class CatNavigation extends GroundPathNavigation {
         boolean onWay = way != null && wayAt < way.size() - 1;
         if (dist <= NEAR - 6 && !onWay || dist <= LEG * 0.5) {
             finalLeg = true;
-            Path p = createPath(goal, goalReach);
+            Path p = createPath(goalEntity == null && goalReach <= 1 ? spread(goal) : goal, goalReach);
             if (p == null) return false;
             Node end = p.getEndNode();
             // as near as it gets: the walk goes there, unless that is no nearer than here (then it is over)
@@ -316,6 +337,40 @@ public class CatNavigation extends GroundPathNavigation {
     }
 
     private boolean skipping;
+
+    /**
+     * Where to stand at {@code at}: the spot itself, or, when another creature already stands there (a patrol
+     * arriving together, kits round the elder), the nearest clear spot beside it, so cats gather round a place instead
+     * of shoving into one block.
+     */
+    private BlockPos spread(BlockPos at) {
+        if (!level.hasChunk(at.getX() >> 4, at.getZ() >> 4) || !taken(at)) return at;
+        BlockPos bestSpot = at;
+        double bestD = Double.MAX_VALUE;
+        for (int r = 1; r <= 2; r++) {
+            for (int dx = -r; dx <= r; dx++) {
+                for (int dz = -r; dz <= r; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
+                    for (int dy = 0; dy >= -1; dy--) {
+                        BlockPos c = at.offset(dx, dy, dz);
+                        if (!standable(c.getX(), c.getY(), c.getZ()) || taken(c)) continue;
+                        double d = c.distToCenterSqr(mob.getX(), mob.getY(), mob.getZ());
+                        if (d < bestD) {
+                            bestD = d;
+                            bestSpot = c;
+                        }
+                        break;
+                    }
+                }
+            }
+            if (bestD < Double.MAX_VALUE) return bestSpot;
+        }
+        return at;
+    }
+
+    private boolean taken(BlockPos at) {
+        return !level.getEntitiesOfClass(Mob.class, new net.minecraft.world.phys.AABB(at).deflate(0.15), e -> e != mob && e.isAlive()).isEmpty();
+    }
 
     private boolean nextLegOnce() {
         if (skipping) return false;
@@ -382,6 +437,17 @@ public class CatNavigation extends GroundPathNavigation {
             stuckNow = false;
             stuck();
         }
+        lookAhead();
+    }
+
+    /** A walking cat looks where it is going, a few steps along its path, unless something else has its eye. */
+    private void lookAhead() {
+        if (this.path == null || this.path.isDone() || mob.getLookControl().isLookingAtTarget()) return;
+        int i = Math.min(this.path.getNodeCount() - 1, this.path.getNextNodeIndex() + 2);
+        Node n = this.path.getNode(i);
+        double dx = n.x + 0.5 - mob.getX(), dz = n.z + 0.5 - mob.getZ();
+        if (dx * dx + dz * dz < 1) return;
+        mob.getLookControl().setLookAt(n.x + 0.5, Math.max(n.y + mob.getEyeHeight() * 0.8, mob.getEyeY() - 0.6), n.z + 0.5, 10.0F, 20.0F);
     }
 
     private void walkTick() {
@@ -428,6 +494,23 @@ public class CatNavigation extends GroundPathNavigation {
             super.stop();
             return;
         }
+        if (waitingAt != null) {
+            // at the Thunderpath's verge, watching the monster go by
+            mob.getLookControl().setLookAt(waitingAt.getX() + 0.5, waitingAt.getY() + 0.5, waitingAt.getZ() + 0.5);
+            lastProgress = now;
+            Traffic t = traffic;
+            if (now - waitSince < WAIT_LIMIT && t != null && level instanceof ServerLevel sl
+                    && (now - waitSince < 10 || now % 5 != 0 || t.coming(sl, waitingAt.getX() + 0.5, waitingAt.getZ() + 0.5))) return;
+            waitingAt = null;
+            retryLegAt = 0;
+            crossFreelyUntil = now + 60;                      // it has looked: now it crosses, and doesn't stop halfway to look again
+            if (this.path == null && !nextLeg()) {
+                failed(goal);
+                clearWalk();
+            }
+            return;
+        }
+        if (mob.tickCount % 4 == 0 && crossingAhead()) return;
         if (this.path == null || this.path.isDone()) {
             if (finalLeg && this.path != null) {
                 clearWalk();                                          // there (or as near as the ground lets it get)
@@ -442,6 +525,29 @@ public class CatNavigation extends GroundPathNavigation {
                 }
             }
         }
+    }
+
+    /**
+     * Whether the cat is about to step onto a Thunderpath with a monster coming: then it stops at the verge and waits
+     * for it to pass, as every warrior is taught. A cat already on the hard black stone keeps going; a cat bolting
+     * from a monster does not stop to look.
+     */
+    private boolean crossingAhead() {
+        Traffic t = traffic;
+        if (t == null || want >= 1.7 || level.getGameTime() < crossFreelyUntil || this.path == null || this.path.isDone() || !mob.onGround() || !(level instanceof ServerLevel sl)) return false;
+        if (CatNodeEvaluator.isRoad(level.getBlockState(probe.set(mob.getBlockX(), Mth.floor(mob.getY() - 0.2), mob.getBlockZ())))) return false;
+        int from = this.path.getNextNodeIndex(), to = Math.min(this.path.getNodeCount() - 1, from + 4);
+        for (int i = from; i <= to; i++) {
+            Node n = this.path.getNode(i);
+            if (Math.hypot(n.x + 0.5 - mob.getX(), n.z + 0.5 - mob.getZ()) > 3.5) break;
+            if (!CatNodeEvaluator.isRoad(level.getBlockState(probe.set(n.x, n.y - 1, n.z)))) continue;
+            if (!t.coming(sl, n.x + 0.5, n.z + 0.5)) return false;
+            waitingAt = new BlockPos(n.x, n.y, n.z);
+            waitSince = level.getGameTime();
+            super.stop();                                     // the walk stays: it goes on once the road is clear
+            return true;
+        }
+        return false;
     }
 
     /** RiverClan cats swim where others go round; every other cat keeps out of the water if it can. */
@@ -463,6 +569,14 @@ public class CatNavigation extends GroundPathNavigation {
                 if (left < 3) target = Math.min(want, Math.max(0.6, want * (0.6 + 0.13 * left)));
             }
         }
+        // a sharp turn just ahead: the cat checks its stride and swings round instead of skidding wide
+        int next = this.path.getNextNodeIndex();
+        if (next + 1 < this.path.getNodeCount()) {
+            Node a = this.path.getNode(next), b = this.path.getNode(next + 1);
+            double ax = a.x + 0.5 - mob.getX(), az = a.z + 0.5 - mob.getZ(), bx = b.x - a.x, bz = b.z - a.z;
+            double la = Math.hypot(ax, az), lb = Math.hypot(bx, bz);
+            if (la > 0.3 && la < 1.8 && lb > 0 && (ax * bx + az * bz) / (la * lb) < 0.35) target = Math.min(target, Math.max(0.6, want * 0.75));
+        }
         double cur = this.speedModifier;
         double step = target > cur ? 0.05 : 0.1;
         this.speedModifier = cur + Mth.clamp(target - cur, -step, step);
@@ -470,6 +584,7 @@ public class CatNavigation extends GroundPathNavigation {
 
     /** From a standstill a cat sets off at a walk and lengthens its stride. */
     private static double startPace(double speed) {
+        if (speed >= 1.5) return speed;                       // a cat that bolts is at full speed at once
         return Math.min(speed, Math.max(0.6, speed * 0.65));
     }
 

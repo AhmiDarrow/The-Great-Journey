@@ -11,7 +11,8 @@ import net.minecraft.world.level.Level;
 /**
  * Plans the way for every cat's long walks on the Clan lands' own map ({@link Route}): round the lake, the rivers
  * and the gorges, along the Thunderpaths' verges, as a cat leading a player already does. Only the overworld has the
- * map; elsewhere a long walk heads straight on and finds its way round as it goes.
+ * map; elsewhere a long walk heads straight on and finds its way round as it goes. Also tells the cats where the
+ * Thunderpaths' monsters are, so they wait at the verge for one to pass.
  */
 final class CatWays {
     private CatWays() {}
@@ -43,5 +44,8 @@ final class CatWays {
             WAYS.put(key, new Way(plan, now));
             return plan;
         });
+        // the monsters drive only in the overworld's Clan lands
+        CatNavigation.traffic((level, x, z) -> level.dimension() == Level.OVERWORLD
+                && com.ninjacat.greatjourney.clanlands.life.traffic.Traffic.coming(x, z));
     }
 }

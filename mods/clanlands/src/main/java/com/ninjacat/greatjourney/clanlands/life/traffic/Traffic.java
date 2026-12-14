@@ -143,6 +143,24 @@ public final class Traffic {
         if (server.getTickCount() % 20 == 0) spawnNearCats(level, w);
     }
 
+    /**
+     * Whether a monster is coming toward x, z along its road, or is still going by it: a cat about to step onto the
+     * Thunderpath there waits at the verge. Server thread only, like the monsters themselves.
+     */
+    public static boolean coming(double x, double z) {
+        for (Monster m : ACTIVE) {
+            double[] p = m.road.path().pointAt(m.along), q = m.road.path().pointAt(m.along + m.dir * 2.0);
+            double dx = x - p[0], dz = z - p[1], d = Math.hypot(dx, dz);
+            if (d > 64) continue;
+            double fx = q[0] - p[0], fz = q[1] - p[1], fl = Math.hypot(fx, fz);
+            if (fl < 1e-6) continue;
+            double ahead = (dx * fx + dz * fz) / fl;
+            // still in front of it, or its tail not yet past
+            if (ahead > -(m.length / 2 + 3)) return true;
+        }
+        return false;
+    }
+
     /** One tick for every monster on the roads: keep their distance, drive, and clear away those that are gone. */
     private static void drive(ServerLevel level) {
         float damage = TrafficConfig.DAMAGE.get().floatValue();

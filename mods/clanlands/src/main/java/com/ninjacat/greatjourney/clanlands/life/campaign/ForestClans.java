@@ -261,7 +261,8 @@ final class ForestClans {
         }
         ClanWorld w = ClanWorld.current();
         if (w != null) {
-            for (Entity e : ow.getAllEntities()) {
+            // a copy: discarding a cat takes it out of the level's entity map at once, which would skip others mid-loop
+            for (Entity e : com.google.common.collect.Lists.newArrayList(ow.getAllEntities())) {
                 if (leftBehind(e, w, life)) remove(data, (WCatEntity) e);
             }
         }
@@ -309,7 +310,7 @@ final class ForestClans {
         }
         int claims = claim(w.lake, w.lake::territoryAt, w.lake::camp, data, life);
         // the travelling companions join their Clanmates in the new camps
-        for (Entity e : ow.getAllEntities()) {
+        for (Entity e : com.google.common.collect.Lists.newArrayList(ow.getAllEntities())) {     // a copy, as in depart
             if (e instanceof WCatEntity cat && cat.getTags().contains(ESCORT_TAG)) remove(data, cat);
         }
         cd.lakeFounded = true;

@@ -58,9 +58,6 @@ public final class Deaths {
         String name = Cats.plainName(cat);
         String cause = PENDING_CAUSE.containsKey(cat.getUUID()) ? PENDING_CAUSE.remove(cat.getUUID()) : causeOf(e.getSource());
         Info info = Info.of(c);
-        if (ClanEvents.isRaider(cat)) {
-            ClanEvents.raiderGone(cat);
-        }
         boolean leader = Cats.isLeader(life, c, cat);
 
         // (and under Spottedleaf, who lets no cat die of anything but old age)
@@ -68,7 +65,10 @@ public final class Deaths {
             e.setCanceled(true);
             cat.setHealth(Math.max(2, cat.getMaxHealth() * 0.2F));
             Announce.tell(ow, c, cat.blockPosition(), Line.narrate(name + " is badly hurt, but will live."));
-            return;
+            return;                                          // a spared raider stays one, so it still retreats and is sent home
+        }
+        if (ClanEvents.isRaider(cat)) {
+            ClanEvents.raiderGone(cat);
         }
         if (leader) {
             int left = life.loseLife(c);

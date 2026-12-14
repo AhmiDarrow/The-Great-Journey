@@ -41,7 +41,7 @@ public final class Quests {
         NeoForge.EVENT_BUS.addListener(Friendship::onJoin);
         // a friend waiting at the border goes when their cat logs out (it sat there, untouchable, until the land reloaded)
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) -> {
-            if (e.getEntity() instanceof ServerPlayer p) Friendship.leave(p.serverLevel(), p);
+            if (e.getEntity() instanceof ServerPlayer p) Friendship.leave(p.getServer().overworld(), p);
         });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> Friendship.reset());
         NeoForge.EVENT_BUS.addListener(Homestead::onInteract);

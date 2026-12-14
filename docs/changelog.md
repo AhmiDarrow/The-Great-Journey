@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.14
+
+- **Cats find their way.** Every Clan cat now walks like it knows the land. A cat going somewhere far (home from a patrol, out to the border, after its Clanmates) plans its way round the lake, the rivers and the gorges and follows it, where it used to head straight for the place and get stuck at the first shore or wall. Far places in land that hasn't loaded yet are walked to as well, so a cat sent home from a long patrol now goes home.
+- **Straight across the clearing.** Cats walk in straight lines over open ground instead of zig-zagging from block to block, take sharp turns a little slower, set off at a walk and lengthen their stride, slow as they arrive, and look where they are going.
+- **No more standing stuck.** A cat that gets caught on a fence, a block or a crowd works its way round it instead of standing there. Cats arriving together gather round the spot instead of shoving into one block.
+- **Thunderpath sense.** Cats keep to the verge rather than the hard black stone, and stop at the edge to wait for a monster to pass before they cross. RiverClan cats swim where others go round.
+- **Fixed: cats left behind.** When the forest Clans set out on the Great Journey, or settled at the lake, some cats could be missed and left standing in the old camps or on the shore.
+- **Fixed: a won-over rogue vanishing.** A rogue you had tamed during a raid or a thief's visit was removed when the event ran out of time.
+- **Fixed: a spared raider staying for good.** A raider who was badly hurt but spared (with cat deaths turned off, or under Spottedleaf) never went home when the raid ended.
+- **Fixed: a friend's cat stuck at the border.** Logging out in the Nether or the End left the friend waiting at the border standing there for good.
+
 ## 0.1.13
 
 - **Warriors do the hunting.** When the fresh-kill pile runs low, the hunting patrol the deputy calls is now made up of warriors, with an apprentice or two behind them when warriors are short. The leader, the deputy, the medicine cat, the elders and the nursing queens stay in camp (the same first three cats were sent every time, and they were often the leader and an elder). A different few warriors go each time, and a cat who is hurt, lame, busy or a player's own is left out.

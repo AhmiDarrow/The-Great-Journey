@@ -6,7 +6,8 @@
   "mixins": [
     "BorderPatrolGoalMixin",
     "HuntingPatrolGoalMixin",
-    "ReturnHomeGoalMixin"
+    "ReturnHomeGoalMixin",
+    "WCatNavigationMixin"
   ],
   "injectors": {
     "defaultRequire": 0

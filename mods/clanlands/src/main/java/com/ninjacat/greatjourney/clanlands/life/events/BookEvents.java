@@ -319,7 +319,8 @@ final class BookEvents {
         }
         Info info = Info.of(c);
         if (late) {
-            for (Mob m : left) m.discard();
+            // a rogue a player won over with prey is the player's cat now, and stays (as foesLeave keeps it)
+            for (Mob m : left) if (!(m instanceof WCatEntity tamed && tamed.isTame())) m.discard();
             if (!left.isEmpty()) {
                 Announce.tell(ow, c, left.get(0).blockPosition(), Line.narrate(switch (k) {
                     case DOGS -> "The dog loses interest and lopes off home to its Twolegs.";

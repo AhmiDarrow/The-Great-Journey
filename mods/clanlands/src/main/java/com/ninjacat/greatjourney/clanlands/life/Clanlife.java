@@ -33,6 +33,7 @@ public final class Clanlife {
         Mode.init();
         ChunkWait.init();
         Lead.init();
+        CatWays.init();
         Keepsakes.init();
         Healing.init();
         LoreBridge.init();

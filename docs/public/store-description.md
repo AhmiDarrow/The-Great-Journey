@@ -13,8 +13,10 @@ Wake as a cat in the world of the Clans. Every world of The Great Journey is bui
 | **Minecraft** | 1.21.1 |
 | **Loader** | NeoForge **21.1.249** |
 | **Java** | 21 |
-| **RAM** | **6 GB** allocated recommended |
+| **RAM** | **6 GiB (6144 MiB)** Java heap recommended |
 | **Players** | Singleplayer or multiplayer |
+
+On slower PCs, start with **6 chunks** of render distance, **5 chunks** of simulation distance, **Fast** graphics, **Decreased** particles, **Biome Blend off**, and a **30 FPS** cap.
 
 ## Start your story
 
@@ -85,6 +87,7 @@ Every camp has one way in, a natural barrier all round, and dens where the books
 ## Free Mode
 
 - **Who watches over your Clans?** Pick a storyteller for a new world: **Spottedleaf** (gentle), **Bluestar** (the books as written), **Yellowfang** (hard seasons), **Tigerstar** (war) or **Midnight** (long calms, then everything at once). Dangers are foretold in omens, and you can ask for another storyteller at the Moonpool.
+- **Full-moon Gatherings.** Meet the four Clans on the lake island and hear the leaders share news from their territories.
 - **StarClan at the Moonpool:** dreams with the cats your world has lost, signs, and prophecies to puzzle out before they come true.
 - **From the books:** border skirmishes and stolen prey, hard choices under the warrior code, leaf-bare hunger fed from the real fresh-kill pile, the Dark Forest, a friend across the border, elders' tales, vigils and shared tongues.
 - **A Clan of your own** has a life of its own: wanderers asking to join, new kits, sickness, stray dogs and hungry days.

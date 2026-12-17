@@ -14,8 +14,16 @@ Wake as a cat in the world of the Clans. Every world of The Great Journey is bui
 
 - Minecraft **1.21.1**, NeoForge **21.1.249**
 - Java **21**
-- **6 GB** RAM allocated recommended
+- **6 GiB (6144 MiB)** Java heap recommended. In CurseForge, use the modpack author's memory recommendation or set this amount in the profile.
 - Singleplayer or multiplayer
+
+### Low-end settings
+
+In **Options → Video Settings**, start with a **6-chunk render distance**, **5-chunk simulation distance**, **Fast** graphics, **Decreased** particles, **Biome Blend off**, and a **30 FPS** cap. Shorter distances reduce chunk rendering and singleplayer simulation work. The FPS cap targets steady frame pacing on slower GPUs.
+
+If the system runs short of RAM with the recommended heap, try **4096 MiB** in the CurseForge profile with these settings. Allow extra memory for the operating system and Minecraft's graphics and other native allocations. A multiplayer server handles world simulation for its players, so joining one can also reduce the load on a low-end PC.
+
+If clouds and storms still cause frame drops, close the game and edit the instance's `config/simpleclouds-client.toml`. Under `[performance]`, set `levelOfDetail = "LOW"` and `renderStormFog = false`. This reduces visual detail in clouds and storms.
 
 ## Start your story
 

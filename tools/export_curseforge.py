@@ -68,7 +68,7 @@ def main() -> int:
     manifest = {
         "minecraft": {"version": toml_value("minecraft"),
                       "modLoaders": [{"id": f"neoforge-{toml_value('neoforge')}", "primary": True}],
-                      "recommendedRam": 8192},
+                      "recommendedRam": 6144},
         "manifestType": "minecraftModpack",
         "manifestVersion": 1,
         "name": PACK_NAME,

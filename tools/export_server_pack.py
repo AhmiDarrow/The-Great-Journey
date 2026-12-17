@@ -216,9 +216,9 @@ sync-chunk-writes=false
 enforce-secure-profile=false
 '''
 
-USER_JVM_ARGS = '''# Memory for the server. 6 GB is comfortable for a few players; 4 GB is the floor.
+USER_JVM_ARGS = '''# Java heap for the server. Start with 1 GiB and grow as needed up to 6 GiB.
 -Xmx6G
--Xms2G
+-Xms1G
 '''
 
 # The Clan lands' mode for the server's world. NeoForge fills in anything else the file lacks.
@@ -248,7 +248,9 @@ Before the FIRST start, choose how the world is played in `config/clanlands-comm
 from the old forest to the lake). The world keeps the mode it was made with; to change it later, delete `world/`.
 
 ## Settings
-- `server.properties`: normal Minecraft settings. Memory is in `user_jvm_args.txt` (6 GB default, 4 GB minimum).
+- `server.properties`: normal Minecraft settings. Set the Java heap in `user_jvm_args.txt` (1 GiB initial, 6 GiB maximum by default).
+- For a small server on slower hardware, try `view-distance=8` and `simulation-distance=6` in `server.properties`.
+  Players will see and tick fewer chunks around them.
 - `config/` and `moonlight-global-datapacks/` are the pack's own settings; they match the client pack of the same
   version. Players need the client pack of the same version to join.
 - Give yourself operator once: `op <name>` in the console.

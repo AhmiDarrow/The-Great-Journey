@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.15
+
+- **Macs can play.** Simple Clouds needs OpenGL 4.3, and macOS stops at OpenGL 4.1, so on a Mac the game stopped at Simple Clouds' error screen before the title screen. Simple Clouds is no longer in the pack, and neither is Project Atmosphere, which requires it. The sky is still shaped by Weather, Storms & Tornadoes and Serene Seasons.
+- **Safer joining a Clan.** If something unexpected goes wrong while you join a Clan, the game no longer crashes: the error is written to the log and you are told in chat. A missing camp in the world's layout no longer crashes the world either.
+- **Safer ceremony portraits.** If a speaker's portrait in the dialogue window cannot be drawn, the Clan-coloured medallion is shown in its place instead of the game closing.
+- **The V-key fix is checked.** The fix for the game closing when holding V now fails loudly at startup, and says so in the log, if a Woodwalkers update moves the menu it changes.
+
 ## 0.1.14
 
 - **Cats find their way.** Every Clan cat now walks like it knows the land. A cat going somewhere far (home from a patrol, out to the border, after its Clanmates) plans its way round the lake, the rivers and the gorges and follows it, where it used to head straight for the place and get stuck at the first shore or wall. Far places in land that hasn't loaded yet are walked to as well, so a cat sent home from a long patrol now goes home.

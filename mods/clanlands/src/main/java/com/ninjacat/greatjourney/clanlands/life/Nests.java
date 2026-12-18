@@ -148,6 +148,7 @@ public final class Nests extends SavedData {
     }
 
     static BlockPos claim(ServerPlayer p, Landmark camp, DenKind kind) {
+        if (camp == null) return null;                   // the camp landmark is missing: they keep where they wake
         CampPlan plan = CampPlan.of(camp);
         if (plan == null) return null;
         ServerLevel ow = p.getServer().overworld();

@@ -49,6 +49,20 @@ public final class Joining {
 
     /** Joins the player to a Clan as an apprentice (members can command Clan cats) and holds the ceremony. */
     public static boolean join(ServerPlayer p, Info clan) {
+        try {
+            return joinNow(p, clan);
+        } catch (RuntimeException | LinkageError e) {
+            // an unexpected failure while joining must not crash the server or the singleplayer world
+            LOGGER.error("Great Journey: {} could not join {}", p.getGameProfile().getName(), clan.title, e);
+            p.sendSystemMessage(Component.literal("Something went wrong while joining " + clan.title
+                    + ". Please try again; if it keeps happening, report it with your logs/latest.log."));
+            return false;
+        }
+    }
+
+    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger(Joining.class);
+
+    private static boolean joinNow(ServerPlayer p, Info clan) {
         ServerLevel ow = p.serverLevel().getServer().overworld();
         LifeData life = LifeData.get(ow);
         UUID id = life.clanId(clan.clan);
@@ -132,6 +146,7 @@ public final class Joining {
         ClanWorld w = ClanWorld.current();
         if (w == null) return List.of();
         Landmark camp = Homeland.camp(w, clan.clan);
+        if (camp == null) return List.of();              // the camp landmark is missing
         ServerLevel ow = p.serverLevel().getServer().overworld();
         return ow.getEntitiesOfClass(WCatEntity.class,
                 new AABB(camp.x() - 80, -64, camp.z() - 80, camp.x() + 80, 320, camp.z() + 80),

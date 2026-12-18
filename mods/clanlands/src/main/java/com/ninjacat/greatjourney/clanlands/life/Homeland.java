@@ -43,7 +43,20 @@ public final class Homeland {
             case RIVER -> Landmark.Kind.RIVERCLAN_CAMP;
             case SHADOW -> Landmark.Kind.SHADOWCLAN_CAMP;
         };
-        return w.forest.landmarks().stream().filter(l -> l.kind() == kind).findFirst().orElseThrow();
+        // a missing camp landmark is logged and answered with null, not thrown: a NoSuchElementException here would
+        // crash the world. Callers that need the camp check for null (Nests.claim, the join flow).
+        Landmark found = w.forest.landmarks().stream().filter(l -> l.kind() == kind).findFirst().orElse(null);
+        if (found == null) missing(kind.name());
+        return found;
+    }
+
+    private static final java.util.Set<String> MISSING_LOGGED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** Logs a missing camp landmark once per kind. */
+    public static void missing(String kind) {
+        if (MISSING_LOGGED.add(kind)) {
+            org.slf4j.LoggerFactory.getLogger(Homeland.class).error("Great Journey: the {} camp landmark is missing from this world's layout", kind);
+        }
     }
 
     /** The Clan whose territory holds this column where the Clans live now, or null. */

@@ -36,8 +36,27 @@ public final class ClanClient {
 
     private static ClanPayloads.OpenDialogue waitingScene;
 
+    /**
+     * Says in the log whether Woodwalkers' variant menu (hold V), whose drawing {@code VariantMenuMixin} cancels because
+     * it crashes for cat players, still has the method that mixin targets.
+     */
+    private static void checkVariantMenuFix() {
+        var log = com.mojang.logging.LogUtils.getLogger();
+        try {
+            Class.forName("tocraft.walkers.screen.hud.VariantMenu").getDeclaredMethod("render", net.minecraft.client.gui.GuiGraphics.class);
+            log.info("Great Journey: Woodwalkers' variant menu is in place; the V-key crash fix applies to it");
+        } catch (ClassNotFoundException e) {
+            log.warn("Great Journey: Woodwalkers' variant menu class was not found; the V-key crash fix has nothing to apply to");
+        } catch (NoSuchMethodException e) {
+            log.error("Great Journey: Woodwalkers' variant menu no longer has render(GuiGraphics); the V-key crash fix may not apply", e);
+        } catch (Throwable t) {
+            log.warn("Great Journey: could not check Woodwalkers' variant menu", t);
+        }
+    }
+
     @SubscribeEvent
     static void setup(FMLClientSetupEvent event) {
+        checkVariantMenuFix();
         ClientHooks.openDialogue = ClanClient::openDialogue;
         ClientHooks.closeDialogue = ClanClient::closeDialogue;
         ClientHooks.subtitle = p -> {

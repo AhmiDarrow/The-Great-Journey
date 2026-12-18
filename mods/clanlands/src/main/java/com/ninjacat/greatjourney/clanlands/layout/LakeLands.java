@@ -490,7 +490,10 @@ public final class LakeLands implements ClanMap {
             case RIVER -> Kind.RIVERCLAN_CAMP;
             case SHADOW -> Kind.SHADOWCLAN_CAMP;
         };
-        return landmarks.stream().filter(l -> l.kind() == kind).findFirst().orElseThrow();
+        // null, not a thrown NoSuchElementException, when the camp landmark is missing (see Homeland.forestCamp)
+        Landmark found = landmarks.stream().filter(l -> l.kind() == kind).findFirst().orElse(null);
+        if (found == null) com.ninjacat.greatjourney.clanlands.life.Homeland.missing(kind.name());
+        return found;
     }
 
     /** The Twoleg garden where a kittypet begins, at the edge of the ThunderClan woods. */

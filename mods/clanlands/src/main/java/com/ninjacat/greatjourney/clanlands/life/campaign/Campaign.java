@@ -423,6 +423,18 @@ public final class Campaign {
 
     /** The player joins a Clan: they go with it to its camp, wherever the Clans are now, and are made an apprentice. */
     static boolean join(ServerPlayer p, Info clan) {
+        try {
+            return joinNow(p, clan);
+        } catch (RuntimeException | LinkageError e) {
+            // an unexpected failure while joining must not crash the server or the singleplayer world
+            org.slf4j.LoggerFactory.getLogger(Campaign.class).error("Great Journey: {} could not join {} in the Campaign", p.getGameProfile().getName(), clan.title, e);
+            p.sendSystemMessage(Component.literal("Something went wrong while joining " + clan.title
+                    + ". Please try again; if it keeps happening, report it with your logs/latest.log."));
+            return false;
+        }
+    }
+
+    private static boolean joinNow(ServerPlayer p, Info clan) {
         MinecraftServer server = p.getServer();
         if (server == null || !active(server)) return false;
         if (Joining.clanOf(p) != null) {
@@ -449,6 +461,7 @@ public final class Campaign {
             at = new double[] {camp.x() + 1, camp.z() + 1};
         }
         go(p, at[0], at[1], q -> {
+          try {
             if (!Joining.join(q, clan)) {
                 setChapter(q, Chapter.OUTSIDER);
                 return;
@@ -459,6 +472,12 @@ public final class Campaign {
             }
             giveJournal(q);
             Journals.push(q);
+          } catch (RuntimeException | LinkageError e) {
+            // runs later, once the camp has loaded: a failure here must not crash the server either
+            org.slf4j.LoggerFactory.getLogger(Campaign.class).error("Great Journey: {} could not settle into {} in the Campaign", q.getGameProfile().getName(), clan.title, e);
+            q.sendSystemMessage(Component.literal("Something went wrong while joining " + clan.title
+                    + ". Please try again; if it keeps happening, report it with your logs/latest.log."));
+          }
         });
         return true;
     }

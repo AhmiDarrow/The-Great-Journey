@@ -47,6 +47,7 @@ public final class Cats {
 
     public static BlockPos campCentre(ServerLevel level, Clan c) {
         Landmark camp = camp(c);
+        if (camp == null) return level.getSharedSpawnPos();   // the camp landmark is missing
         return surface(level, (int) Math.floor(camp.x()), (int) Math.floor(camp.z()));
     }
 

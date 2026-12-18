@@ -835,23 +835,6 @@
     "deps": []
   },
   {
-    "name": "Project Atmosphere: Realistic Climate & Weather",
-    "projectId": 1258344,
-    "fileId": 8541023,
-    "fileName": "NeoForge-projectatmosphere-0.9.1.2.jar",
-    "classId": 6,
-    "side": "both",
-    "releaseType": 1,
-    "sha1": "a8e2c9b380623315b51e0c5bd4341080a2a45ab5",
-    "origin": 1258344,
-    "deps": [
-      291874,
-      1121215,
-      1367332,
-      895618
-    ]
-  },
-  {
     "name": "Realistic Bees",
     "projectId": 410743,
     "fileId": 9033074,
@@ -927,18 +910,6 @@
     "releaseType": 1,
     "sha1": "b889e1671b02f262fc4520a46b8140c3b1371585",
     "origin": 243190,
-    "deps": []
-  },
-  {
-    "name": "Simple Clouds",
-    "projectId": 1121215,
-    "fileId": 6928979,
-    "fileName": "simpleclouds-0.7.3+1.21.1-all.jar",
-    "classId": 6,
-    "side": "both",
-    "releaseType": 2,
-    "sha1": "b796263392bb5fce4a3c77c45273af3a1e63423c",
-    "origin": 1121215,
     "deps": []
   },
   {

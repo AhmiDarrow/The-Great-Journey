@@ -45,6 +45,18 @@ final class Portrait {
 
     /** The frozen copy of a live entity, built once per entity id. Null if it cannot be copied. */
     static LivingEntity copyOf(LivingEntity src) {
+        if (FAILED_TYPES.contains(src.getType())) return null;
+        try {
+            return copyNow(src);
+        } catch (VirtualMachineError fatal) {
+            throw fatal;                                  // out of memory and the like are not a portrait problem
+        } catch (Throwable t) {
+            failed(src, "copy", t);
+            return null;                                  // the dialogue draws the medallion instead
+        }
+    }
+
+    private static LivingEntity copyNow(LivingEntity src) {
         LivingEntity cached = COPIES.get(src.getId());
         if (cached != null) return cached;
         Entity made = src.getType().create(src.level());
@@ -102,7 +114,31 @@ final class Portrait {
      * most of the frame, three-quarters on, the head turned slightly toward the viewer. The scale comes from the
      * bounding box, so kits and elders frame the same as warriors.
      */
-    static void drawBust(GuiGraphics g, int x, int y, int size, LivingEntity copy) {
+    static boolean drawBust(GuiGraphics g, int x, int y, int size, LivingEntity copy) {
+        if (FAILED_TYPES.contains(copy.getType())) return false;
+        try {
+            drawBustNow(g, x, y, size, copy);
+            return true;
+        } catch (VirtualMachineError fatal) {
+            throw fatal;
+        } catch (Throwable t) {
+            g.disableScissor();                           // the bust may have failed inside its scissor box
+            failed(copy, "draw", t);
+            return false;
+        }
+    }
+
+    /** Entity types whose portrait failed once: drawn as the medallion from then on, without retrying every frame. */
+    private static final java.util.Set<net.minecraft.world.entity.EntityType<?>> FAILED_TYPES = new java.util.HashSet<>();
+
+    private static void failed(LivingEntity e, String step, Throwable t) {
+        FAILED_TYPES.add(e.getType());
+        COPIES.remove(e.getId());
+        com.mojang.logging.LogUtils.getLogger().error("Great Journey: could not {} the dialogue portrait of {}; showing the medallion instead",
+                step, net.minecraft.world.entity.EntityType.getKey(e.getType()), t);
+    }
+
+    private static void drawBustNow(GuiGraphics g, int x, int y, int size, LivingEntity copy) {
         // the copy's clock never moves: its animations hold their first frame (standing, head up), never the idle
         // grooming, lying down or stretching the live cat plays, which would move the head about the frame
         copy.tickCount = 0;

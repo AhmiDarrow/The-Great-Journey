@@ -226,8 +226,9 @@ public final class DialogueScreen extends Screen {
                 Portrait.drawFrame(g, px, py, PORTRAIT, l.colour(), a);
                 LivingEntity who = portrait();
                 LivingEntity bust = who == null ? null : Portrait.copyOf(who);
-                if (bust != null) Portrait.drawBust(g, px, py, PORTRAIT, bust);
-                else Portrait.drawMedallion(g, font, px, py, PORTRAIT, l.colour(), l.speaker(), a);
+                if (bust == null || !Portrait.drawBust(g, px, py, PORTRAIT, bust)) {
+                    Portrait.drawMedallion(g, font, px, py, PORTRAIT, l.colour(), l.speaker(), a);
+                }
                 Portrait.drawFrameGlass(g, px, py, PORTRAIT, a);
             } else {
                 // a narrator's line: a quiet frame keeps the place, with a faint paw print so it never reads as a

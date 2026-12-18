@@ -112,7 +112,7 @@ The Great Journey is multiplayer playable. Bring friends to the same Clan or to 
 
 ## Mods
 
-About 80 mods, chosen to make a cat's world: **Warrior Cats Events** is the heart of the cat gameplay (your cat, Clans, herbs, prey, accessories and the Clan cats themselves), with **Woodwalkers** turning you into your cat, GeckoLib for the models, Alex's Mobs and Naturalist for prey and predators, Serene Seasons, Project Atmosphere, Weather, Storms & Tornadoes and Simple Clouds for the sky, Dynamic Waters, Biomes O' Plenty and Oh The Biomes We've Gone for the land, Shoulder Surfing Reloaded, Fresh Animations, Sound Physics Remastered, Immersive Minimaps, JEI and Jade, and Sodium with a set of performance mods. The pack's own **Great Journey Core** (Clanlands and Clanwild) builds the book worlds and the Clan life.
+About 80 mods, chosen to make a cat's world: **Warrior Cats Events** is the heart of the cat gameplay (your cat, Clans, herbs, prey, accessories and the Clan cats themselves), with **Woodwalkers** turning you into your cat, GeckoLib for the models, Alex's Mobs and Naturalist for prey and predators, Serene Seasons, and Weather, Storms & Tornadoes for the sky, Dynamic Waters, Biomes O' Plenty and Oh The Biomes We've Gone for the land, Shoulder Surfing Reloaded, Fresh Animations, Sound Physics Remastered, Immersive Minimaps, JEI and Jade, and Sodium with a set of performance mods. The pack's own **Great Journey Core** (Clanlands and Clanwild) builds the book worlds and the Clan life.
 
 ## Credits
 

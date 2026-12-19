@@ -133,6 +133,7 @@ final class ForestClans {
         for (Clan c : Clan.values()) {
             if (!cd.departed && !cd.forestPopulated.contains(c)) {
                 Landmark camp = Homeland.forestCamp(w, c);
+                if (camp == null) continue;
                 // marked as filled only once it is: a world closed while the camp was still loading kept it empty for good
                 if (new ChunkPos(BlockPos.containing(camp.x(), 0, camp.z())).equals(loaded) && FILLING.add("forest " + c)) {
                     level.getServer().execute(() -> ChunkWait.whenLoaded(level, camp.x(), camp.z(), (int) camp.radius(), () -> {
@@ -146,6 +147,7 @@ final class ForestClans {
             }
             if (cd.lakeFounded && !cd.lakeArrived.contains(c)) {
                 Landmark camp = w.lake.camp(c);
+                if (camp == null) continue;
                 if (new ChunkPos(BlockPos.containing(camp.x(), 0, camp.z())).equals(loaded) && FILLING.add("lake " + c)) {
                     List<String> roster = cd.roster.getOrDefault(c, List.of());
                     level.getServer().execute(() -> ChunkWait.whenLoaded(level, camp.x(), camp.z(), (int) camp.radius(), () -> {

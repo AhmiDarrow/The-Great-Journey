@@ -178,6 +178,7 @@ public final class Tasks {
         ClanWorld w = ClanWorld.current();
         if (w == null || clan == null) return null;
         Landmark camp = Homeland.camp(w, clan);
+        if (camp == null) return null;
         List<Spot> out = new ArrayList<>();
         for (Places.Place pl : Places.all()) {
             double d = Math.hypot(pl.x() - camp.x(), pl.z() - camp.z());
@@ -324,6 +325,7 @@ public final class Tasks {
     public static Task borderPatrol(ClanWorld w, Clan clan, String giver, UUID giverId, RandomSource r) {
         if (w == null || clan == null) return hunt(clan, giver, giverId, r);
         Landmark camp = Homeland.camp(w, clan);
+        if (camp == null) return hunt(clan, giver, giverId, r);
         List<Objective> obj = new ArrayList<>();
         for (double[] p : borderRoute(w, clan, camp, r)) {
             obj.add(Objective.visit("Mark the border " + Kin.direction(camp.x(), camp.z(), p[0], p[1]) + " of camp", p[0], p[1], 14));
@@ -457,6 +459,7 @@ public final class Tasks {
             case 1 -> {
                 // the camp, not the whole territory (the owner asked, 2026-10-18): the borders come on the patrol step
                 Landmark camp = Homeland.camp(w, clan);
+                if (camp == null) yield hunt(clan, mentor, mentorId, r);
                 double[] gate = com.ninjacat.greatjourney.clanlands.life.Starts.wayIn(w, camp).get(0);
                 yield new Task(Kind.STORY_TERRITORY, STORY_TITLES[1],
                         mentor + " shows you round " + c + "'s camp: the way in, every den and whose it is, and the rock the leader speaks from. "
@@ -504,6 +507,7 @@ public final class Tasks {
         return switch (step) {
             case 1 -> {
                 Landmark camp = Homeland.camp(w, clan);
+                if (camp == null) yield hunt(clan, mentor, mentorId, r);
                 double[] gate = com.ninjacat.greatjourney.clanlands.life.Starts.wayIn(w, camp).get(0);
                 yield new Task(Kind.STORY_TERRITORY, MED_TITLES[1],
                         mentor + " shows you round " + c + "'s camp: the way in, every den and whose it is, and the medicine den where you "
@@ -531,8 +535,9 @@ public final class Tasks {
                     Objective.bring("Bring 3 poppy seeds to " + mentor, "warriorcats_events:poppy_seeds", 3)), 6, 50, "", 0);
             case 4 -> {
                 List<Objective> obj = new ArrayList<>();
-                com.ninjacat.greatjourney.clanlands.landmark.CampPlan plan = w == null ? null
-                        : com.ninjacat.greatjourney.clanlands.landmark.CampPlan.of(w, Homeland.camp(w, clan));
+                Landmark camp = w == null ? null : Homeland.camp(w, clan);
+                com.ninjacat.greatjourney.clanlands.landmark.CampPlan plan = camp == null ? null
+                        : com.ninjacat.greatjourney.clanlands.landmark.CampPlan.of(w, camp);
                 if (plan != null) {
                     for (var d : plan.dens) {
                         if (d.kind() == com.ninjacat.greatjourney.clanlands.landmark.CampPlan.DenKind.ELDERS) {

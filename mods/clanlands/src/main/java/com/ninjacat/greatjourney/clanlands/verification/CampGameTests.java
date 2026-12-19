@@ -144,6 +144,20 @@ public final class CampGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void everyLakeClanHasACampOnEverySeed(GameTestHelper h) {
+        for (long seed : SEEDS) {
+            LakeLands lake = new LakeLands(seed);
+            for (Clan c : Clan.values()) {
+                Landmark camp = lake.camp(c);
+                h.assertTrue(camp != null, c + " has a lake camp on seed " + seed);
+            }
+            Landmark hollow = lake.camp(Clan.THUNDER);
+            h.assertTrue(hollow.kind() == Landmark.Kind.STONE_HOLLOW, "ThunderClan's lake camp is the stone hollow, seed " + seed);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void campPlansAreTheSameEveryTime(GameTestHelper h) {
         ClanWorld a = ClanWorld.layoutOnly(4242L), b = ClanWorld.layoutOnly(4242L);
         List<Landmark> ca = camps(a), cb = camps(b);

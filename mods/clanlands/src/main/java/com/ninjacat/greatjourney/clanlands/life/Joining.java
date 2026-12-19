@@ -155,6 +155,7 @@ public final class Joining {
 
     /** The Clan's cat of that name, or null if they are not in the loaded part of the camp. */
     private static WCatEntity catNamed(ServerPlayer p, Info clan, UUID clanId, String name) {
+        if (name == null || name.isBlank()) return null;
         var found = campCats(p, clan, clanId, c -> plainName(c).equals(name));
         return found.isEmpty() ? null : found.get(0);
     }

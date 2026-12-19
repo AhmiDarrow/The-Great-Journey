@@ -44,6 +44,7 @@ final class Story {
         ClanData.Clan wc = Joining.clanOf(p);
         int step = QuestState.storyStep(p);
         Landmark camp = Homeland.camp(w, clan);
+        if (camp == null) return;
         double toCamp = Math.hypot(p.getX() - camp.x(), p.getZ() - camp.z());
         // on the Great Journey the Clan is on the move, and its cats are let go and made anew at the lake (seen in the
         // Campaign saves checked 2026-11-23): no mentor or apprentice is counted lost until the Clan has a camp again
@@ -228,6 +229,7 @@ final class Story {
         ClanWorld w = ClanWorld.current();
         if (wc == null || w == null || p.serverLevel() != ow) return null;
         Landmark camp = Homeland.camp(w, clan);
+        if (camp == null) return null;
         java.util.UUID id = QuestState.mentorId(p);
         if (id != null && ow.getEntity(id) instanceof WCatEntity m && m.isAlive() && !m.isNoAi()
                 && !com.ninjacat.greatjourney.clanlands.life.Lead.leading(m)) {
@@ -528,6 +530,7 @@ final class Story {
     static WCatEntity catNamed(ServerPlayer p, Clan clan, String name) {
         if (name == null || name.isEmpty()) return null;
         Landmark camp = Homeland.camp(ClanWorld.current(), clan);
+        if (camp == null) return null;
         LifeData life = LifeData.get(p.serverLevel().getServer().overworld());
         for (WCatEntity c : Kin.catsNear(p.serverLevel(), life.clanId(clan), camp.x(), camp.z(), camp.radius() + 40)) {
             if (Kin.name(c).equalsIgnoreCase(name)) return c;

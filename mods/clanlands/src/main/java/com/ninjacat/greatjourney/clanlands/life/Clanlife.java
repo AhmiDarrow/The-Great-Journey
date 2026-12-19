@@ -100,6 +100,7 @@ public final class Clanlife {
         var sampler = ow.getChunkSource().randomState().sampler();
         for (var c : com.ninjacat.greatjourney.clanlands.layout.Sectors.Clan.values()) {
             var camp = w.lake.camp(c);
+            if (camp == null) continue;
             var biome = source.getNoiseBiome((int) camp.x() >> 2, 72 >> 2, (int) camp.z() >> 2, sampler);
             org.slf4j.LoggerFactory.getLogger(Clanlife.class).info("Great Journey: {} camp at {} {} is in {}", c,
                     (int) camp.x(), (int) camp.z(), biome.unwrapKey().map(k -> k.location().toString()).orElse("?"));
@@ -172,8 +173,12 @@ public final class Clanlife {
 
     private static void chunkLoaded(ChunkEvent.Load e) {
         if (e.getLevel() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD) {
-            BookClans.populateIfDue(level, e.getChunk().getPos());
-            TunnelKeeper.populateIfDue(level, e.getChunk().getPos());
+            try {
+                BookClans.populateIfDue(level, e.getChunk().getPos());
+                TunnelKeeper.populateIfDue(level, e.getChunk().getPos());
+            } catch (RuntimeException | LinkageError err) {
+                org.slf4j.LoggerFactory.getLogger(Clanlife.class).error("Great Journey: filling a camp as its chunk loaded failed", err);
+            }
         }
     }
 

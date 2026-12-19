@@ -6,10 +6,12 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import com.mojang.blaze3d.platform.Lighting;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.entity.Entity;
@@ -41,6 +43,18 @@ final class Portrait {
     /** Forget all copies (the window closed, or a new scene began). */
     static void clear() {
         COPIES.clear();
+    }
+
+    /**
+     * Whether the dialogue draws a live bust of the speaker. {@code auto} (the default) draws the live bust on
+     * Windows and Linux and the Clan medallion on macOS: a native fault in Apple's OpenGL 4.1 driver cannot be
+     * caught in Java. {@code on} and {@code off} in {@code clanlands-client.toml} override that on every platform.
+     */
+    static boolean liveBusts() {
+        String mode = ClientConfig.liveDialoguePortraits();
+        if ("on".equals(mode)) return true;
+        if ("off".equals(mode)) return false;
+        return Util.getPlatform() != Util.OS.OSX;
     }
 
     /** The frozen copy of a live entity, built once per entity id. Null if it cannot be copied. */
@@ -165,9 +179,40 @@ final class Portrait {
         pose.mul(camera);
         float ax = x + size * ANCHOR_X, ay = y + size * ANCHOR_Y;
         g.enableScissor(x, y, x + size, y + size);
-        InventoryScreen.renderEntityInInventory(g, ax, ay, scale, translate, pose, camera, copy);
+        renderBust(g, ax, ay, scale, translate, pose, camera, copy);
         g.disableScissor();
         if (tuneZoom != 1f) g.fill((int) ax, (int) ay, (int) ax + 1, (int) ay + 1, 0xFFFF0000);   // the anchor, for the framing sweep
+    }
+
+    /**
+     * Draws {@code entity} in the GUI the way the inventory portrait does, without
+     * {@code RenderSystem.runAsFancy}. That helper flips Fabulous graphics to Fancy for the pass and back again;
+     * the mid-window graphics switch is fragile on Apple's OpenGL 4.1 driver. The flush stays: later 2D drawing
+     * in the same window needs the bust submitted first. Camera orientation and lighting are put back afterwards.
+     */
+    private static void renderBust(GuiGraphics g, float x, float y, float scale, Vector3f translate,
+            Quaternionf pose, Quaternionf camera, LivingEntity entity) {
+        g.pose().pushPose();
+        EntityRenderDispatcher dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
+        Quaternionf was = dispatcher.cameraOrientation() == null ? null : new Quaternionf(dispatcher.cameraOrientation());
+        try {
+            g.pose().translate(x, y, 50.0);
+            g.pose().scale(scale, scale, -scale);
+            g.pose().translate(translate.x, translate.y, translate.z);
+            g.pose().mulPose(pose);
+            Lighting.setupForEntityInInventory();
+            if (camera != null) {
+                dispatcher.overrideCameraOrientation(camera.conjugate(new Quaternionf()).rotateY((float) Math.PI));
+            }
+            dispatcher.setRenderShadow(false);
+            dispatcher.render(entity, 0.0, 0.0, 0.0, 0.0F, 1.0F, g.pose(), g.bufferSource(), 15728880);
+            g.flush();
+        } finally {
+            dispatcher.setRenderShadow(true);
+            if (was != null) dispatcher.overrideCameraOrientation(was);
+            g.pose().popPose();
+            Lighting.setupFor3DItems();
+        }
     }
 
     private static final Map<Class<?>, Optional<Method>> VISUAL_SCALE = new HashMap<>();

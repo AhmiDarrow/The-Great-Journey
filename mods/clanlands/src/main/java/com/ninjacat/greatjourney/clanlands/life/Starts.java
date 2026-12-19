@@ -68,10 +68,10 @@ public final class Starts {
         if (Mode.of(ow) == Mode.CAMPAIGN) return com.ninjacat.greatjourney.clanlands.life.campaign.Campaign.beginStart(p, start, clan);
         Dialog.clear(p);
         if (start == Journey.Start.CLAN && clan == null) return false;
-        markArriving(p);
         switch (start) {
             case KITTYPET -> {
                 Landmark home = w.lake.kittypetHome();
+                markArriving(p);
                 arrive(p, ow, home.x() + 2, home.z() + 7, q -> Dialog.play(q,
                         Line.narrate("You are a kittypet, warm and well fed in your Twoleg garden."),
                         Line.narrate("Beyond the fence the woods rustle with strange scents. Wild cats live out there, they say..."),
@@ -85,6 +85,7 @@ public final class Starts {
                     p.sendSystemMessage(Component.literal(clan.title + " has no camp in this world."));
                     return false;
                 }
+                markArriving(p);
                 Journey.setStart(p, start);
                 Journey.setStage(p, Journey.Stage.PLAYING);
                 arrive(p, ow, camp.x() + 1, camp.z() + 1, q -> Joining.join(q, clan));
@@ -93,6 +94,7 @@ public final class Starts {
             }
             case LONER -> {
                 double[] s = w.lake.lonerSpot();
+                markArriving(p);
                 arrive(p, ow, s[0], s[1], q -> Dialog.play(q,
                         Line.narrate("You are a loner, belonging to no one. The great lake shines before you."),
                         seekLine("Four Clans live around these shores. Which Clan's camp will you seek? Or visit their camps when you wish, or walk your own path.",
@@ -462,6 +464,10 @@ public final class Starts {
     static void toCamp(ServerPlayer p, Info clan) {
         ClanWorld w = ClanWorld.current();
         Landmark camp = Homeland.camp(w, clan.clan);
+        if (camp == null) {
+            p.sendSystemMessage(Component.literal(clan.title + " has no camp in this world."));
+            return;
+        }
         List<double[]> in = wayIn(w, camp);
         double[] gate = in.get(0);
         double dx = gate[0] - camp.x(), dz = gate[1] - camp.z(), len = Math.max(1, Math.hypot(dx, dz));
@@ -491,6 +497,7 @@ public final class Starts {
     /** Sends the player a guide, unless one is with them, they are nearly at the camp, or one was sent a moment ago. */
     private static void guideIfDue(ServerPlayer p, Info clan, long now) {
         Landmark camp = Homeland.camp(ClanWorld.current(), clan.clan);
+        if (camp == null) return;
         if (Math.hypot(p.getX() - camp.x(), p.getZ() - camp.z()) < camp.radius() + 40) return;   // the camp itself invites them
         long sent = seekData(p).getLong("sent");
         if (sent != 0 && now - sent < GUIDE_AGAIN) return;
@@ -529,6 +536,7 @@ public final class Starts {
             UUID id = LifeData.get(ow).clanId(clan.clan);
             if (id == null) return null;
             Landmark camp = Homeland.camp(ClanWorld.current(), clan.clan);
+            if (camp == null) return null;
             double dx = camp.x() - p.getX(), dz = camp.z() - p.getZ(), len = Math.max(1, Math.hypot(dx, dz));
             BlockPos at = BookClans.safeSpot(ow, (int) Math.floor(p.getX() + dx / len * 7), (int) Math.floor(p.getZ() + dz / len * 7), 4);
             BlockPos home = new BlockPos((int) Math.floor(camp.x()), at.getY(), (int) Math.floor(camp.z()));
@@ -607,6 +615,7 @@ public final class Starts {
     static List<Lead.Stop> guideStops(ServerPlayer p, Info clan) {
         ClanWorld w = ClanWorld.current();
         Landmark camp = Homeland.camp(w, clan.clan);
+        if (camp == null) return List.of();
         List<double[]> way = new ArrayList<>(wayRound(w, p.getX(), p.getZ(), camp.x(), camp.z()));
         List<double[]> in = wayIn(w, camp);
         List<Lead.Stop> stops = new ArrayList<>();
@@ -735,7 +744,9 @@ public final class Starts {
         ClanWorld w = ClanWorld.current();
         if (clan == null || w == null || Joining.clanOf(p) != null) return null;
         Lead lead = Lead.of(p);
-        return seekQuest(clan, Homeland.camp(w, clan.clan), p.getX(), p.getZ(),
+        Landmark camp = Homeland.camp(w, clan.clan);
+        if (camp == null) return null;
+        return seekQuest(clan, camp, p.getX(), p.getZ(),
                 lead != null && !lead.accompanying() ? plain(lead.cat()) : null);
     }
 
@@ -747,6 +758,7 @@ public final class Starts {
         ClanWorld w = ClanWorld.current();
         if (clan == null || w == null || Joining.clanOf(p) != null) return java.util.Optional.empty();
         Landmark camp = Homeland.camp(w, clan.clan);
+        if (camp == null) return java.util.Optional.empty();
         return java.util.Optional.of(new SeekPlace(clan.key(), clan.title, camp.x(), camp.z()));
     }
 
@@ -774,6 +786,7 @@ public final class Starts {
         LifeData life = LifeData.get(p.serverLevel());
         UUID id = life.clanId(clan.clan);
         Landmark camp = Homeland.camp(w, clan.clan);
+        if (camp == null) return life.leader(clan.clan);
         var cats = p.serverLevel().getEntitiesOfClass(WCatEntity.class,
                 new AABB(camp.x() - 60, -64, camp.z() - 60, camp.x() + 60, 320, camp.z() + 60),
                 c -> id != null && id.equals(c.getClanUUID()) && c.getRank() == rank && c.getCustomName() != null);
@@ -785,6 +798,7 @@ public final class Starts {
     private static WCatEntity rankCat(ServerPlayer p, Info clan, WCatEntity.Rank rank) {
         String name = speakerIn(p, clan, rank);
         Landmark camp = Homeland.camp(ClanWorld.current(), clan.clan);
+        if (camp == null || name == null) return null;
         var cats = p.serverLevel().getEntitiesOfClass(WCatEntity.class,
                 new AABB(camp.x() - 60, -64, camp.z() - 60, camp.x() + 60, 320, camp.z() + 60),
                 c -> c.getCustomName() != null && plain(c).equals(name.trim()));

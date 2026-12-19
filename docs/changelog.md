@@ -2,8 +2,8 @@
 
 ## 0.1.16
 
-- **Joining a Clan no longer closes the game on a Mac.** After the StarClan dream you choose a Clan and are taken to its camp (ThunderClan's stone hollow). On macOS the joining ceremony then drew each speaker as a live Warrior Cats Events cat in the dialogue window, through the same inventory entity pass the game uses for the player portrait. That pass is fragile on Apple's OpenGL 4.1 driver and could close the game with no crash report. On a Mac the ceremony now shows the Clan-coloured medallion instead. A failure while drawing the dialogue window is written to the log and the window stays up.
-- **Safer arrival in camp.** A missing camp, a failed teleport, filling the camp as its chunks load, the camp's day, and the apprentice path no longer crash the world: the error is written to the log.
+- **Joining a Clan no longer closes the game on a Mac.** After the StarClan dream you choose a Clan and are taken to its camp (ThunderClan's stone hollow). On macOS the joining ceremony then drew each speaker as a live Warrior Cats Events cat in the dialogue window. That GUI pass is fragile on Apple's OpenGL 4.1 driver and could close the game with no crash report. On a Mac the ceremony now shows the Clan-coloured medallion by default. Live portraits can be turned back on in `config/clanlands-client.toml` (`liveDialoguePortraits = "on"`). The live bust is drawn without flipping Fabulous graphics to Fancy for the pass. A failure while drawing the dialogue window is written to the log and the window stays up.
+- **Safer arrival in camp.** A missing camp, a failed teleport, filling the camp as its chunks load, the camp's day, and the apprentice path no longer crash the world: the error is written to the log. Seeking a Clan's camp with a missing landmark no longer crashes either.
 
 ## 0.1.15
 

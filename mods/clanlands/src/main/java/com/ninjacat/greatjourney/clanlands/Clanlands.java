@@ -52,6 +52,9 @@ public final class Clanlands {
         com.ninjacat.greatjourney.clanlands.life.Clanlife.init(modBus);
         com.ninjacat.greatjourney.clanlands.life.rpg.Journals.init(modBus);
         com.ninjacat.greatjourney.clanlands.life.tour.Tour.init();
+        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
+            com.ninjacat.greatjourney.clanlands.client.ClientConfig.init();
+        }
         NeoForge.EVENT_BUS.addListener(this::serverStarting);
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> ClanWorld.stop());
         NeoForge.EVENT_BUS.addListener(this::createSpawn);

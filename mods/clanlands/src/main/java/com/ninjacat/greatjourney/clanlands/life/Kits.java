@@ -114,6 +114,7 @@ public final class Kits {
         ClanWorld w = ClanWorld.current();
         if (c == null || w == null) return;
         Landmark camp = Homeland.camp(w, c);
+        if (camp == null) return;
         boolean inCamp = p.level() == p.serverLevel().getServer().overworld()
                 && Math.hypot(p.getX() - camp.x(), p.getZ() - camp.z()) < camp.radius() + 20;
         if (!inCamp) {

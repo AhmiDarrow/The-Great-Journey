@@ -80,6 +80,15 @@ public final class Tracking {
         if (w == null) return;
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             if (p.level().dimension() != Level.OVERWORLD) continue;
+            try {
+                tickPlayer(p);
+            } catch (RuntimeException | LinkageError e) {
+                org.slf4j.LoggerFactory.getLogger(Tracking.class).error("Great Journey: quest tick failed for {}", p.getGameProfile().getName(), e);
+            }
+        }
+    }
+
+    private static void tickPlayer(ServerPlayer p) {
             boolean changed = false;
             for (Task t : QuestState.active(p)) {
                 boolean tc = false;
@@ -133,7 +142,6 @@ public final class Tracking {
             CodeMoments.tick(p);                                   // the warrior code put to the test (CodeMoments)
             Friendship.tick(p);                                    // a cat waiting across the border (Friendship)
             Homestead.tick(p);                                     // something happening in a founded Clan (Homestead)
-        }
     }
 
     private static void announce(ServerPlayer p, Task t, Task.Objective o) {

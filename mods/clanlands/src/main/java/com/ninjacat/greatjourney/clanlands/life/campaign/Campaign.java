@@ -458,6 +458,10 @@ public final class Campaign {
             at = w.journey.forestExit();
         } else {
             Landmark camp = cd.lakeFounded ? w.lake.camp(clan.clan) : Homeland.forestCamp(w, clan.clan);
+            if (camp == null) {
+                p.sendSystemMessage(Component.literal(clan.title + " has no camp in this world."));
+                return false;
+            }
             at = new double[] {camp.x() + 1, camp.z() + 1};
         }
         go(p, at[0], at[1], q -> {

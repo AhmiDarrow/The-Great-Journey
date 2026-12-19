@@ -132,6 +132,7 @@ public final class BookClans {
         }
         for (Clan c : Clan.values()) {
             Landmark camp = lake.camp(c);
+            if (camp == null) continue;
             ChunkPos core = new ChunkPos(BlockPos.containing(camp.x(), 0, camp.z()));
             data.claimChunk(life.clanId(c), core, "Camp");
             data.getClan(life.clanId(c)).coreTerritory = core;
@@ -182,12 +183,13 @@ public final class BookClans {
         if (!life.created) return;
         boolean campaign = Mode.of(level.getServer()) == Mode.CAMPAIGN;
         for (Clan c : Clan.values()) {
+            Landmark camp = w.lake.camp(c);
+            if (camp == null) continue;
             if (life.populated.contains(c)) {
                 // a camp filled before every den had its nests gets the rest (the Campaign's Clans furnish their own)
-                if (!campaign) Nests.furnishIfDue(level, w.lake.camp(c), loaded);
+                if (!campaign) Nests.furnishIfDue(level, camp, loaded);
                 continue;
             }
-            Landmark camp = w.lake.camp(c);
             if (!new ChunkPos(BlockPos.containing(camp.x(), 0, camp.z())).equals(loaded)) continue;
             life.populated.add(c);
             life.setDirty();

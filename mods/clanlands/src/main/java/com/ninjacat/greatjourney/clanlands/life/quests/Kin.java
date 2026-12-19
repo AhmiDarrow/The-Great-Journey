@@ -139,6 +139,7 @@ public final class Kin {
         List<double[]> out = new ArrayList<>();
         if (w == null) return out;
         Landmark camp = Homeland.camp(w, clan);
+        if (camp == null) return out;
         double[] heart = Homeland.centre(w);
         double cx = heart[0], cz = heart[1];
         double base = Math.hypot(camp.x() - cx, camp.z() - cz);

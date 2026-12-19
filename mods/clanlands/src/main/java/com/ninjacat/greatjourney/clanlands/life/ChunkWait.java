@@ -50,7 +50,7 @@ public final class ChunkWait {
         int z0 = (int) Math.floor(z - radius) >> 4, z1 = (int) Math.floor(z + radius) >> 4;
         for (int cx = x0; cx <= x1; cx++) for (int cz = z0; cz <= z1; cz++) need.add(new ChunkPos(cx, cz));
         if (loaded(level, need)) {
-            then.run();
+            run(then);
             return;
         }
         for (ChunkPos c : need) level.getChunkSource().addRegionTicket(TICKET, c, 0, c);
@@ -78,7 +78,16 @@ public final class ChunkWait {
         });
         for (Job j : ready) {
             release(j);
-            j.then.run();
+            run(j.then);
+        }
+    }
+
+    private static void run(Runnable then) {
+        try {
+            then.run();
+        } catch (RuntimeException | LinkageError e) {
+            // a failed arrival, camp fill or nest lay must not take the world down with it
+            org.slf4j.LoggerFactory.getLogger(ChunkWait.class).error("Great Journey: a chunk-wait job failed", e);
         }
     }
 

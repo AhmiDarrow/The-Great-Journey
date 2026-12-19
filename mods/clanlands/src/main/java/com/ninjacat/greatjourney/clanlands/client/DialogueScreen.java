@@ -210,6 +210,16 @@ public final class DialogueScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
+        try {
+            renderNow(g, mouseX, mouseY, partial);
+        } catch (VirtualMachineError fatal) {
+            throw fatal;
+        } catch (Throwable t) {
+            com.mojang.logging.LogUtils.getLogger().error("Great Journey: the dialogue window failed to draw", t);
+        }
+    }
+
+    private void renderNow(GuiGraphics g, int mouseX, int mouseY, float partial) {
         renderBackground(g, mouseX, mouseY, partial);
         float a = fade();
         ClanPayloads.DialogueLine l = line();
@@ -224,7 +234,7 @@ public final class DialogueScreen extends Screen {
             int px = bx + PAD, py = by + (bh - PORTRAIT) / 2;
             if (!l.narration() && !l.speaker().isEmpty()) {
                 Portrait.drawFrame(g, px, py, PORTRAIT, l.colour(), a);
-                LivingEntity who = portrait();
+                LivingEntity who = Portrait.liveBusts() ? portrait() : null;
                 LivingEntity bust = who == null ? null : Portrait.copyOf(who);
                 if (bust == null || !Portrait.drawBust(g, px, py, PORTRAIT, bust)) {
                     Portrait.drawMedallion(g, font, px, py, PORTRAIT, l.colour(), l.speaker(), a);

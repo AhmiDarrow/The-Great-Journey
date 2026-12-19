@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -41,6 +42,16 @@ final class Portrait {
     /** Forget all copies (the window closed, or a new scene began). */
     static void clear() {
         COPIES.clear();
+    }
+
+    /**
+     * Whether the dialogue draws a live bust of the speaker. On macOS the inventory entity pass
+     * ({@code InventoryScreen.renderEntityInInventory}: Fabulous toggle, GeckoLib, {@code GuiGraphics.flush})
+     * runs on Apple's OpenGL 4.1 driver; a failure there can close the game without a Java crash report, and the
+     * try/catch around the bust cannot catch a native fault. The Clan medallion is drawn instead.
+     */
+    static boolean liveBusts() {
+        return Util.getPlatform() != Util.OS.OSX;
     }
 
     /** The frozen copy of a live entity, built once per entity id. Null if it cannot be copied. */

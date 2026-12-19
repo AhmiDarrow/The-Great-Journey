@@ -98,6 +98,7 @@ public final class Nests extends SavedData {
      * laid (over the moss carpet the painter put there), once.
      */
     public static void furnishIfDue(ServerLevel level, Landmark camp, ChunkPos loaded) {
+        if (camp == null) return;
         if (!new ChunkPos(BlockPos.containing(camp.x(), 0, camp.z())).equals(loaded)) return;
         Nests n = get(level.getServer().overworld());
         if (n.furnished.add(key(camp) + ":weeded")) {              // a camp built before the painter cleared its hanging plants

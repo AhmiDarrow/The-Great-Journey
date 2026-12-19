@@ -142,13 +142,13 @@ public final class ClanEvents {
         if (server.getTickCount() % 20 != 0) return;
         ServerLevel ow = server.overworld();
         if (ClanWorld.current() == null || !ClanWorld.isClanWorld(ow) || !LifeData.get(ow).created()) return;
-        Happenings.everySecond(ow);
-        BookEvents.everySecond(ow);
-        Weather.everySecond(ow);
-        CampRoutine.everySecond(ow);
-        Director.everySecond(ow);
-        Skirmish.everySecond(ow);
-        Hunger.everySecond(ow);
+        everySecond("happenings", () -> Happenings.everySecond(ow));
+        everySecond("book events", () -> BookEvents.everySecond(ow));
+        everySecond("weather", () -> Weather.everySecond(ow));
+        everySecond("camp routine", () -> CampRoutine.everySecond(ow));
+        everySecond("director", () -> Director.everySecond(ow));
+        everySecond("skirmish", () -> Skirmish.everySecond(ow));
+        everySecond("hunger", () -> Hunger.everySecond(ow));
         if (server.getTickCount() % 1200 == 0) for (Clan c : Clan.values()) keepMedicineCat(ow, c);
         if (server.getTickCount() % CARE_EVERY == 0) {
             for (Clan c : Clan.values()) if (Cats.campActive(ow, c) && Cats.campCatsLoaded(ow, c)) tendCoughs(ow, c, Cats.atCamp(ow, c));
@@ -174,6 +174,15 @@ public final class ClanEvents {
         } else if (Happenings.run(ow, c, k, r)) {
             lastEvent.put(c, now);
             Director.happened(ow, k);
+        }
+    }
+
+    /** One camp system for this second: a failure is logged and the others still run. */
+    private static void everySecond(String what, Runnable step) {
+        try {
+            step.run();
+        } catch (RuntimeException | LinkageError e) {
+            org.slf4j.LoggerFactory.getLogger(ClanEvents.class).error("Great Journey: {} failed", what, e);
         }
     }
 

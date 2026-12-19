@@ -81,6 +81,10 @@ public final class Starts {
             case CLAN -> {
                 if (clan == null) return false;
                 Landmark camp = w.lake.camp(clan.clan);
+                if (camp == null) {
+                    p.sendSystemMessage(Component.literal(clan.title + " has no camp in this world."));
+                    return false;
+                }
                 Journey.setStart(p, start);
                 Journey.setStage(p, Journey.Stage.PLAYING);
                 arrive(p, ow, camp.x() + 1, camp.z() + 1, q -> Joining.join(q, clan));
@@ -134,13 +138,19 @@ public final class Starts {
         ChunkWait.whenLoaded(ow, x, z, 24, () -> {
             ServerPlayer q = ow.getServer().getPlayerList().getPlayer(id);
             if (q == null) return;
-            BlockPos at = BookClans.safeSpot(ow, (int) Math.floor(x), (int) Math.floor(z), 6);   // firm, open ground: never in a rock or a wall
-            q.fallDistance = 0;
-            q.teleportTo(ow, at.getX() + 0.5, at.getY() + 0.1, at.getZ() + 0.5, q.getYRot(), 0);
-            q.setRespawnPosition(Level.OVERWORLD, at, 0, true, false);
-            Dialog.hold(q, ARRIVAL_HOLD);               // the client draws the land and the cats before any window opens
-            q.getPersistentData().remove(ARRIVING);
-            if (then != null) then.accept(q);
+            try {
+                BlockPos at = BookClans.safeSpot(ow, (int) Math.floor(x), (int) Math.floor(z), 6);   // firm, open ground: never in a rock or a wall
+                q.fallDistance = 0;
+                q.teleportTo(ow, at.getX() + 0.5, at.getY() + 0.1, at.getZ() + 0.5, q.getYRot(), 0);
+                q.setRespawnPosition(Level.OVERWORLD, at, 0, true, false);
+                Dialog.hold(q, ARRIVAL_HOLD);               // the client draws the land and the cats before any window opens
+                q.getPersistentData().remove(ARRIVING);
+                if (then != null) then.accept(q);
+            } catch (RuntimeException | LinkageError e) {
+                org.slf4j.LoggerFactory.getLogger(Starts.class).error("Great Journey: {} could not be set down at {}, {}",
+                        q.getGameProfile().getName(), x, z, e);
+                q.sendSystemMessage(Component.literal("Something went wrong on the way to your new home. Please try again; if it keeps happening, report it with your logs/latest.log."));
+            }
         });
     }
 
@@ -177,6 +187,7 @@ public final class Starts {
             boolean invited = false;
             for (Clan c : Clan.values()) {
                 Landmark camp = w.lake.camp(c);
+                if (camp == null) continue;
                 String key = "visit." + c.name();
                 long last = Journey.stamped(p, key);
                 if (Math.hypot(p.getX() - camp.x(), p.getZ() - camp.z()) < camp.radius() + 6 && (last == 0 || now - last > INVITE_AGAIN)) {
@@ -252,6 +263,7 @@ public final class Starts {
     public static void guideTick(ServerPlayer p, Info seek, long now) {
         if (Lead.of(p) != null || Dialog.busy(p)) return;
         Landmark camp = Homeland.camp(ClanWorld.current(), seek.clan);
+        if (camp == null) return;
         if (Math.hypot(p.getX() - camp.x(), p.getZ() - camp.z()) < camp.radius() + 6) {
             String key = "visit." + seek.clan.name();
             long last = Journey.stamped(p, key);
@@ -292,6 +304,7 @@ public final class Starts {
         ClanNames names = new ClanNames(ow.getSeed() ^ p.getUUID().getMostSignificantBits());
         ClanWorld w = ClanWorld.current();
         Landmark camp = w.lake.camp(clan.clan);
+        if (camp == null) return;
         BlockPos centre = BookClans.surface(ow, (int) camp.x(), (int) camp.z());
         List<String> who = new ArrayList<>();
         List<WCatEntity> cats = new ArrayList<>();
